@@ -8,25 +8,25 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
       <div class="d-flex align-items-center gap-2 mb-1">
-        <span class="badge bg-secondary">{{ session.course_code }}</span>
+        <span class="badge bg-secondary font-monospace">{{ session.course_code }}</span>
         <h4 class="fw-bold text-white mb-0">{{ session.title }}</h4>
         <span class="badge {% if session.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">
           {{ session.status|upper }}
         </span>
       </div>
-      <div class="text-dim small">
-        <i class="fa-solid fa-school me-1"></i> {{ session.classroom_name }} &nbsp;|&nbsp;
-        <i class="fa-solid fa-clock me-1"></i> Started: {{ session.start_time }} &nbsp;|&nbsp;
-        <i class="fa-solid fa-shield-check me-1 text-success"></i> Sustained Presence Logic: 3.0s minimum threshold
+      <div class="text-dim small mt-1">
+        <i class="fa-solid fa-school text-info me-1"></i> {{ session.classroom_name }} &nbsp;|&nbsp;
+        <i class="fa-solid fa-clock text-warning me-1"></i> Started: {{ session.start_time }} &nbsp;|&nbsp;
+        <i class="fa-solid fa-shield-check text-success me-1"></i> Sustained Presence Rule: 3.0s minimum threshold
       </div>
     </div>
 
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
       <a href="{{ url_for('attendance.live', session_id=session.id) }}" class="btn btn-cyan btn-sm">
         <i class="fa-solid fa-camera me-1"></i> Fullscreen Live Feed
       </a>
       {% if session.status == 'active' %}
-        <form method="POST" action="{{ url_for('sessions.complete', session_id=session.id) }}" onsubmit="return confirm('Conclude this session and generate AI teaching suggestions?');">
+        <form method="POST" action="{{ url_for('sessions.complete', session_id=session.id) }}" onsubmit="return confirm('Conclude this session and generate AI teaching suggestions?');" class="d-inline">
           <button type="submit" class="btn btn-outline-danger btn-sm">
             <i class="fa-solid fa-flag-checkered me-1"></i> Conclude Session
           </button>
@@ -38,7 +38,7 @@
         </button>
         <ul class="dropdown-menu dropdown-menu-dark">
           <li><a class="dropdown-item" href="{{ url_for('reports.export_csv', session_id=session.id) }}"><i class="fa-solid fa-file-csv me-2 text-info"></i> CSV Format</a></li>
-          <li><a class="dropdown-item" href="{{ url_for('reports.export_excel', session_id=session.id) }}"><i class="fa-solid fa-file-excel me-2 text-success"></i> Excel Spreadsheet</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('reports.export_excel', session_id=session.id) }}"><i class="fa-solid fa-file-excel me-2 text-success"></i> Excel Spreadsheet (.xlsx)</a></li>
           <li><a class="dropdown-item" href="{{ url_for('reports.export_pdf', session_id=session.id) }}"><i class="fa-solid fa-file-pdf me-2 text-danger"></i> Official PDF Report</a></li>
         </ul>
       </div>
@@ -50,30 +50,30 @@
 <div class="row g-3 mb-4">
   <div class="col-md-3">
     <div class="dash-card py-3">
-      <span class="text-muted small">Total Present</span>
-      <div class="fs-3 fw-bold text-success">{{ session.total_present }} / {{ session.total_students_enrolled }}</div>
-      <div class="text-dim small">{{ session.attendance_rate }}% Present</div>
+      <span class="text-muted small fw-semibold">Total Present</span>
+      <div class="fs-2 fw-bold text-success">{{ session.total_present }} <span class="fs-5 text-dim">/ {{ session.total_students_enrolled }}</span></div>
+      <span class="stat-trend positive">{{ session.attendance_rate }}% Present</span>
     </div>
   </div>
   <div class="col-md-3">
     <div class="dash-card py-3">
-      <span class="text-muted small">Absent Count</span>
-      <div class="fs-3 fw-bold text-danger">{{ session.total_students_enrolled - session.total_present }}</div>
-      <div class="text-dim small">Awaiting detection / verification</div>
+      <span class="text-muted small fw-semibold">Absent Count</span>
+      <div class="fs-2 fw-bold text-danger">{{ session.total_students_enrolled - session.total_present }}</div>
+      <span class="stat-trend" style="background: rgba(244, 63, 94, 0.12); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.25);">Awaiting Detection</span>
     </div>
   </div>
   <div class="col-md-3">
     <div class="dash-card py-3">
-      <span class="text-muted small">Avg Multimodal Score</span>
-      <div class="fs-3 fw-bold text-info">{{ session.avg_engagement_score }}</div>
-      <div class="text-dim small">Audio-Visual blended index</div>
+      <span class="text-muted small fw-semibold">Multimodal Engagement</span>
+      <div class="fs-2 fw-bold text-info">{{ session.avg_engagement_score }}</div>
+      <span class="stat-trend neutral">60% Vis + 40% Aud</span>
     </div>
   </div>
   <div class="col-md-3">
     <div class="dash-card py-3">
-      <span class="text-muted small">Verification Strategy</span>
+      <span class="text-muted small fw-semibold">Verification Strategy</span>
       <div class="fs-5 fw-bold text-white mt-1">Multi-Frame Sustained</div>
-      <div class="text-dim small">Single-frame false positives blocked</div>
+      <div class="text-dim small mt-0.5">Fleeting false positives filtered</div>
     </div>
   </div>
 </div>

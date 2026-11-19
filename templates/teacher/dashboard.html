@@ -3,10 +3,10 @@
 {% block title %}Teacher Dashboard - Aegis Multimodal{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h3 class="fw-bold text-white mb-1">Instructional Analytics Dashboard</h3>
-    <p class="text-muted small mb-0">Multimodal classroom decision support, attendance verification, and student engagement.</p>
+    <h2 class="fw-bold text-white mb-1" style="letter-spacing: -0.03em;">Instructional Analytics Dashboard</h2>
+    <p class="text-muted small mb-0">Multimodal classroom decision support, attendance verification, and student engagement telemetry.</p>
   </div>
   <div class="d-flex gap-2">
     <button class="btn btn-cyan btn-sm" data-bs-toggle="modal" data-bs-target="#newSessionModal">
@@ -17,19 +17,25 @@
 
 <!-- Active Session Alert Banner (if running) -->
 {% if active_session %}
-  <div class="p-3 rounded mb-4 d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg, rgba(2, 132, 199, 0.25), rgba(16, 185, 129, 0.2)); border: 1px solid var(--accent-cyan);">
+  <div class="p-3 px-4 rounded-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background: linear-gradient(90deg, rgba(2, 132, 199, 0.22) 0%, rgba(99, 102, 241, 0.18) 50%, rgba(16, 185, 129, 0.15) 100%); border: 1px solid var(--accent-cyan); box-shadow: 0 0 25px rgba(2, 132, 199, 0.25);">
     <div class="d-flex align-items-center gap-3">
       <div class="spinner-grow text-info" role="status" style="width: 1.5rem; height: 1.5rem;"></div>
       <div>
-        <div class="fw-bold text-white">LIVE MONITORING ACTIVE: {{ active_session.course_code }} - {{ active_session.title }}</div>
-        <div class="text-dim small">Classroom: {{ active_session.classroom_name }} | Started: {{ active_session.start_time }}</div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-danger text-white px-2 py-0.5 font-monospace" style="font-size: 0.7rem; font-weight: 700;">LIVE INFERENCE</span>
+          <span class="fw-bold text-white fs-6">{{ active_session.course_code }} - {{ active_session.title }}</span>
+        </div>
+        <div class="text-secondary small mt-0.5">
+          <i class="fa-solid fa-school text-info me-1"></i> {{ active_session.classroom_name }} &nbsp;&bull;&nbsp;
+          <i class="fa-solid fa-clock text-warning me-1"></i> Started: {{ active_session.start_time }}
+        </div>
       </div>
     </div>
     <div class="d-flex gap-2">
-      <a href="{{ url_for('attendance.live', session_id=active_session.id) }}" class="btn btn-sm btn-cyan">
+      <a href="{{ url_for('attendance.live', session_id=active_session.id) }}" class="btn btn-cyan btn-sm">
         <i class="fa-solid fa-video me-1"></i> Open Live Stream
       </a>
-      <a href="{{ url_for('attendance.monitor', session_id=active_session.id) }}" class="btn btn-sm btn-outline-custom">
+      <a href="{{ url_for('attendance.monitor', session_id=active_session.id) }}" class="btn btn-outline-custom btn-sm">
         <i class="fa-solid fa-table-list me-1"></i> Roster View
       </a>
     </div>
@@ -39,80 +45,92 @@
 <!-- Overview Cards (6 Cards) -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="dash-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
         <span class="text-muted small fw-semibold">Total Students</span>
-        <div class="stat-icon-wrapper" style="background: rgba(56, 189, 248, 0.1); color: var(--accent-cyan);">
+        <div class="stat-icon-wrapper" style="background: rgba(56, 189, 248, 0.12); color: var(--accent-cyan);">
           <i class="fa-solid fa-users"></i>
         </div>
       </div>
       <div class="stat-val">{{ total_students }}</div>
-      <div class="text-dim small mt-1">Enrolled cohort</div>
+      <span class="stat-trend neutral">
+        <i class="fa-solid fa-id-card"></i> Cohort Roster
+      </span>
     </div>
   </div>
 
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="dash-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
         <span class="text-muted small fw-semibold">Present Count</span>
-        <div class="stat-icon-wrapper" style="background: rgba(16, 185, 129, 0.1); color: var(--accent-emerald);">
+        <div class="stat-icon-wrapper" style="background: rgba(16, 185, 129, 0.12); color: var(--accent-emerald);">
           <i class="fa-solid fa-user-check"></i>
         </div>
       </div>
       <div class="stat-val text-success">{{ total_present }}</div>
-      <div class="text-dim small mt-1">Across sessions</div>
+      <span class="stat-trend positive">
+        <i class="fa-solid fa-arrow-trend-up"></i> Sustained
+      </span>
     </div>
   </div>
 
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="dash-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
         <span class="text-muted small fw-semibold">Absent Count</span>
-        <div class="stat-icon-wrapper" style="background: rgba(239, 68, 68, 0.1); color: var(--accent-rose);">
+        <div class="stat-icon-wrapper" style="background: rgba(244, 63, 94, 0.12); color: var(--accent-rose);">
           <i class="fa-solid fa-user-xmark"></i>
         </div>
       </div>
       <div class="stat-val text-danger">{{ total_absent }}</div>
-      <div class="text-dim small mt-1">Missed sessions</div>
+      <span class="stat-trend" style="background: rgba(244, 63, 94, 0.12); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.25);">
+        Unverified
+      </span>
     </div>
   </div>
 
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="dash-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
         <span class="text-muted small fw-semibold">Avg Attendance</span>
-        <div class="stat-icon-wrapper" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
+        <div class="stat-icon-wrapper" style="background: rgba(34, 197, 94, 0.12); color: #22c55e;">
           <i class="fa-solid fa-percent"></i>
         </div>
       </div>
       <div class="stat-val">{{ avg_attendance }}%</div>
-      <div class="text-dim small mt-1">Cohort presence</div>
+      <span class="stat-trend positive">
+        <i class="fa-solid fa-circle-check"></i> Verified
+      </span>
     </div>
   </div>
 
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="dash-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
         <span class="text-muted small fw-semibold">Engagement</span>
-        <div class="stat-icon-wrapper" style="background: rgba(168, 85, 247, 0.1); color: #c084fc;">
+        <div class="stat-icon-wrapper" style="background: rgba(168, 85, 247, 0.12); color: #c084fc;">
           <i class="fa-solid fa-bolt"></i>
         </div>
       </div>
-      <div class="stat-val">{{ avg_engagement }}</div>
-      <div class="text-dim small mt-1">Multimodal score</div>
+      <div class="stat-val text-info">{{ avg_engagement }}</div>
+      <span class="stat-trend neutral">
+        <i class="fa-solid fa-chart-line"></i> Multimodal
+      </span>
     </div>
   </div>
 
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="dash-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
         <span class="text-muted small fw-semibold">Total Sessions</span>
-        <div class="stat-icon-wrapper" style="background: rgba(245, 158, 11, 0.1); color: var(--accent-amber);">
+        <div class="stat-icon-wrapper" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-amber);">
           <i class="fa-solid fa-chalkboard"></i>
         </div>
       </div>
       <div class="stat-val">{{ total_sessions }}</div>
-      <div class="text-dim small mt-1">Lectures tracked</div>
+      <span class="stat-trend" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.25);">
+        Completed
+      </span>
     </div>
   </div>
 </div>
@@ -123,12 +141,12 @@
     <div class="dash-card h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-          <h5 class="fw-bold text-white mb-0">Attendance & Multimodal Engagement Trends</h5>
-          <span class="text-dim small">Performance trajectory across sequential lectures</span>
+          <h5 class="fw-bold text-white mb-0">Attendance & Multimodal Engagement Trajectory</h5>
+          <span class="text-dim small">Correlation between verified presence and engagement dynamics</span>
         </div>
         <span class="badge bg-dark border border-secondary text-info">Normalized Index (0-100)</span>
       </div>
-      <div style="height: 270px;">
+      <div style="height: 290px;">
         <canvas id="trendChart"></canvas>
       </div>
     </div>
@@ -138,13 +156,13 @@
     <div class="dash-card h-100">
       <h5 class="fw-bold text-white mb-1">Attendance Distribution</h5>
       <p class="text-dim small mb-3">Present vs Late vs Absent ratios</p>
-      <div style="height: 220px; position: relative;">
+      <div style="height: 230px; position: relative;">
         <canvas id="attendanceDonutChart"></canvas>
       </div>
-      <div class="d-flex justify-content-around text-center mt-2 pt-2 border-top border-secondary text-dim small">
-        <div><span class="text-success fw-bold">{{ total_present }}</span> Present</div>
-        <div><span class="text-warning fw-bold">1</span> Late</div>
-        <div><span class="text-danger fw-bold">{{ total_absent }}</span> Absent</div>
+      <div class="d-flex justify-content-around text-center mt-2 pt-3 border-top border-secondary text-dim small">
+        <div><span class="text-success fw-bold fs-6">{{ total_present }}</span><br>Present</div>
+        <div><span class="text-warning fw-bold fs-6">1</span><br>Late</div>
+        <div><span class="text-danger fw-bold fs-6">{{ total_absent }}</span><br>Absent</div>
       </div>
     </div>
   </div>
@@ -156,7 +174,7 @@
     <div class="dash-card">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="fw-bold text-white mb-0">Classroom Sessions</h5>
-        <a href="{{ url_for('sessions.index') }}" class="small text-info text-decoration-none">View All <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        <a href="{{ url_for('sessions.index') }}" class="small text-info text-decoration-none">View All Sessions <i class="fa-solid fa-arrow-right ms-1"></i></a>
       </div>
       <div class="table-responsive">
         <table class="table-custom">
@@ -202,7 +220,7 @@
                     <a href="{{ url_for('analytics.engagement_view', session_id=s.id) }}" class="btn btn-outline-custom" title="View Multimodal Analytics">
                       <i class="fa-solid fa-chart-line"></i>
                     </a>
-                    <a href="{{ url_for('ai.suggestions_view', session_id=s.id) }}" class="btn btn-outline-custom" title="AI Suggestions">
+                    <a href="{{ url_for('ai.suggestions_view', session_id=s.id) }}" class="btn btn-outline-custom" title="AI Advice">
                       <i class="fa-solid fa-wand-magic-sparkles"></i>
                     </a>
                   </div>
@@ -223,7 +241,7 @@
     <div class="dash-card h-100">
       <h5 class="fw-bold text-white mb-3">Quick Actions</h5>
       
-      <button class="btn btn-cyan w-100 mb-2 py-2" data-bs-toggle="modal" data-bs-target="#newSessionModal">
+      <button class="btn btn-cyan w-100 mb-2 py-2.5 justify-content-center" data-bs-toggle="modal" data-bs-target="#newSessionModal">
         <i class="fa-solid fa-play me-2"></i> Start Live Session
       </button>
 
@@ -241,7 +259,7 @@
 
       <div class="mt-4 pt-3 border-top border-secondary">
         <div class="text-dim small mb-1">Decision Support Philosophy:</div>
-        <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+        <p class="text-muted small mb-0" style="font-size: 0.8rem; line-height: 1.5;">
           Indicators provide teachers with non-punitive pedagogical feedback to optimize lecture pacing and active participation.
         </p>
       </div>
@@ -314,30 +332,48 @@
 
 {% block scripts %}
 <script>
-  // Trend Line Chart
-  const trendCtx = document.getElementById('trendChart').getContext('2d');
+  // Modern Styled Trend Line Chart with glowing gradients
+  const trendCanvas = document.getElementById('trendChart');
+  const trendCtx = trendCanvas.getContext('2d');
+
+  const gradientAtt = trendCtx.createLinearGradient(0, 0, 0, 280);
+  gradientAtt.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+  gradientAtt.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+  const gradientEng = trendCtx.createLinearGradient(0, 0, 0, 280);
+  gradientEng.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+  gradientEng.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
   new Chart(trendCtx, {
     type: 'line',
     data: {
-      labels: ['Lec 1', 'Lec 2', 'Lec 3', 'Lec 4 (Today)'],
+      labels: ['Lec 1 (Intro)', 'Lec 2 (Foundations)', 'Lec 3 (Math Models)', 'Lec 4 (Today)'],
       datasets: [
         {
           label: 'Attendance Rate (%)',
           data: [80, 85, 75, 80],
           borderColor: '#10b981',
-          backgroundColor: 'rgba(16, 185, 129, 0.1)',
+          borderWidth: 3,
+          backgroundColor: gradientAtt,
           fill: true,
-          tension: 0.35,
-          pointRadius: 4
+          tension: 0.4,
+          pointRadius: 5,
+          pointBackgroundColor: '#10b981',
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2
         },
         {
-          label: 'Multimodal Engagement',
+          label: 'Multimodal Engagement Index',
           data: [72, 79, 74, 78.5],
           borderColor: '#38bdf8',
-          backgroundColor: 'rgba(56, 189, 248, 0.1)',
+          borderWidth: 3,
+          backgroundColor: gradientEng,
           fill: true,
-          tension: 0.35,
-          pointRadius: 4
+          tension: 0.4,
+          pointRadius: 5,
+          pointBackgroundColor: '#38bdf8',
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2
         }
       ]
     },
@@ -345,11 +381,36 @@
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { labels: { color: '#94a3b8' } }
+        legend: {
+          labels: {
+            color: '#cbd5e1',
+            font: { family: 'Plus Jakarta Sans', size: 12, weight: 600 },
+            usePointStyle: true,
+            boxWidth: 8
+          }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.95)',
+          titleColor: '#ffffff',
+          bodyColor: '#cbd5e1',
+          borderColor: 'rgba(148, 163, 184, 0.2)',
+          borderWidth: 1,
+          padding: 12,
+          boxPadding: 6,
+          cornerRadius: 10
+        }
       },
       scales: {
-        x: { grid: { color: 'rgba(30, 41, 59, 0.6)' }, ticks: { color: '#64748b' } },
-        y: { min: 40, max: 100, grid: { color: 'rgba(30, 41, 59, 0.6)' }, ticks: { color: '#64748b' } }
+        x: {
+          grid: { color: 'rgba(148, 163, 184, 0.08)' },
+          ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } }
+        },
+        y: {
+          min: 40,
+          max: 100,
+          grid: { color: 'rgba(148, 163, 184, 0.08)' },
+          ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } }
+        }
       }
     }
   });
@@ -362,14 +423,16 @@
       labels: ['Present', 'Late', 'Absent'],
       datasets: [{
         data: [{{ total_present }}, 1, {{ total_absent }}],
-        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
-        borderWidth: 0
+        backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
+        borderWidth: 4,
+        borderColor: '#0f172a',
+        hoverOffset: 6
       }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: '72%',
+      cutout: '74%',
       plugins: {
         legend: { display: false }
       }

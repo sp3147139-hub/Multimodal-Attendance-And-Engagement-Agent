@@ -3,10 +3,10 @@
 {% block title %}Manage Students - Aegis Multimodal{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h3 class="fw-bold text-white mb-1">Enrolled Student Directory</h3>
-    <p class="text-muted small mb-0">Student roster records, classroom assignment, and biometric verification consent.</p>
+    <h2 class="fw-bold text-white mb-1" style="letter-spacing: -0.03em;">Enrolled Student Directory</h2>
+    <p class="text-muted small mb-0">Cohort records, smart classroom section assignment, and biometric verification consent governance.</p>
   </div>
   <button class="btn btn-cyan btn-sm" data-bs-toggle="modal" data-bs-target="#registerStudentModal">
     <i class="fa-solid fa-user-plus me-1"></i> Register Student
@@ -24,14 +24,14 @@
     </div>
     <div class="col-md-4">
       <select name="classroom_id" class="form-select form-control-custom" onchange="this.form.submit()">
-        <option value="">All Classrooms</option>
+        <option value="">All Smart Classrooms</option>
         {% for cr in classrooms %}
           <option value="{{ cr.id }}" {% if selected_classroom == cr.id %}selected{% endif %}>{{ cr.code }} - {{ cr.name }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-md-3 d-flex gap-2">
-      <button type="submit" class="btn btn-outline-custom w-100">Filter</button>
+      <button type="submit" class="btn btn-outline-custom w-100 justify-content-center">Filter Roster</button>
       <a href="{{ url_for('students.index') }}" class="btn btn-outline-secondary">Reset</a>
     </div>
   </form>
@@ -47,9 +47,9 @@
           <th>Full Name</th>
           <th>Email Address</th>
           <th>Gender</th>
-          <th>Assigned Classroom</th>
+          <th>Assigned Section</th>
           <th>Biometric Consent</th>
-          <th>Actions</th>
+          <th>Action</th>
         </tr>
       </thead>
       <tbody>
@@ -75,7 +75,7 @@
             </td>
             <td>
               <form method="POST" action="{{ url_for('students.delete_student', student_id=s.id) }}" onsubmit="return confirm('Are you sure you want to remove {{ s.full_name }}?');" class="d-inline">
-                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Student">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Student Record">
                   <i class="fa-solid fa-trash-can"></i>
                 </button>
               </form>
@@ -99,7 +99,7 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content modal-content-custom">
       <div class="modal-header modal-header-custom">
-        <h5 class="modal-title fw-bold text-white">Register New Student</h5>
+        <h5 class="modal-title fw-bold text-white">Register Student to Cohort</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <form method="POST" action="{{ url_for('students.add_student') }}" enctype="multipart/form-data">
@@ -140,12 +140,12 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label small text-muted">Optional Enrollment Photo (Local Only)</label>
+            <label class="form-label small text-muted">Optional Enrollment Photo (Local Storage Only)</label>
             <input type="file" name="photo" class="form-control form-control-custom" accept="image/*">
-            <div class="text-dim small mt-1">Processed locally on edge node; never uploaded to third-party clouds.</div>
+            <div class="text-dim small mt-1">Stored locally on edge node; never uploaded to third-party clouds.</div>
           </div>
 
-          <div class="p-3 rounded mb-3" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+          <div class="p-3 rounded-3 mb-3" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-card);">
             <div class="form-check">
               <input class="form-check-input" type="checkbox" name="biometric_consent" id="consentCheck" checked>
               <label class="form-check-label small text-white fw-semibold" for="consentCheck">

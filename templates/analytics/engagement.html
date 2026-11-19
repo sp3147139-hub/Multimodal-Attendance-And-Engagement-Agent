@@ -3,11 +3,11 @@
 {% block title %}Engagement Analytics - Session #{{ session.id }}{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
     <div class="d-flex align-items-center gap-2">
-      <h3 class="fw-bold text-white mb-0">Multimodal Engagement Analytics</h3>
-      <span class="badge bg-secondary ms-2">{{ session.course_code }} - {{ session.title }}</span>
+      <h3 class="fw-bold text-white mb-0" style="letter-spacing: -0.03em;">Multimodal Engagement Analytics</h3>
+      <span class="badge bg-secondary ms-2 font-monospace">{{ session.course_code }} - {{ session.title }}</span>
     </div>
     <p class="text-muted small mb-0 mt-1">Synchronized fusion of visual behavioral indicators and acoustic interaction dynamics.</p>
   </div>
@@ -22,47 +22,59 @@
 </div>
 
 <!-- Ethical Boundary Alert -->
-<div class="alert alert-dark border-secondary small mb-4 py-2" style="background-color: rgba(17, 24, 39, 0.9);">
-  <i class="fa-solid fa-circle-info text-info me-2"></i>
-  <b>Ethical Decision-Support Note:</b>
-  These metrics reflect physical head-pose, movement frequency, and room acoustic patterns. They serve solely as instructional decision support for educators and do not measure student emotional state, mental capacity, or cognitive aptitude.
+<div class="dash-card mb-4 p-3" style="border-left: 4px solid var(--accent-indigo); background: rgba(15, 23, 42, 0.75);">
+  <div class="d-flex align-items-center gap-3">
+    <div class="stat-icon-wrapper" style="background: rgba(99, 102, 241, 0.15); color: var(--accent-indigo); width: 40px; height: 40px;">
+      <i class="fa-solid fa-shield-halved"></i>
+    </div>
+    <div>
+      <div class="fw-bold text-white small">Ethical Decision-Support Guidance</div>
+      <div class="text-dim small">
+        These telemetry indicators measure physical head orientation, motion stability, and room vocal activity. They serve solely as instructional decision support for educators and <b>do not</b> measure student emotion, mental state, or cognitive aptitude.
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- KPI Cards -->
 <div class="row g-3 mb-4">
   <div class="col-md-3">
-    <div class="dash-card">
+    <div class="dash-card h-100">
       <span class="text-muted small fw-semibold">Combined Engagement</span>
       <div class="stat-val text-info">{{ session.avg_engagement_score }}</div>
-      <div class="text-dim small mt-1">Weighted multimodal fusion (0-100)</div>
+      <span class="stat-trend neutral">Weighted multimodal fusion (0-100)</span>
     </div>
   </div>
   <div class="col-md-3">
-    <div class="dash-card">
+    <div class="dash-card h-100">
       <span class="text-muted small fw-semibold">High Engagement Windows</span>
       <div class="stat-val text-success">{{ category_distribution.high }}</div>
-      <div class="text-dim small mt-1">Sample intervals scoring >= 75%</div>
+      <span class="stat-trend positive">Sample intervals &gt;= 75%</span>
     </div>
   </div>
   <div class="col-md-3">
-    <div class="dash-card">
+    <div class="dash-card h-100">
       <span class="text-muted small fw-semibold">Moderate Windows</span>
       <div class="stat-val text-warning">{{ category_distribution.moderate }}</div>
-      <div class="text-dim small mt-1">Sample intervals (50% - 74.9%)</div>
+      <span class="stat-trend" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.25);">
+        Intervals (50% - 74.9%)
+      </span>
     </div>
   </div>
   <div class="col-md-3">
-    <div class="dash-card">
+    <div class="dash-card h-100">
       <span class="text-muted small fw-semibold">Low Observable Windows</span>
       <div class="stat-val text-danger">{{ category_distribution.low }}</div>
-      <div class="text-dim small mt-1">Attention dips / fatigue periods</div>
+      <span class="stat-trend" style="background: rgba(244, 63, 94, 0.12); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.25);">
+        Attention fatigue periods
+      </span>
     </div>
   </div>
 </div>
 
 <!-- Multimodal Timeline Chart -->
 <div class="dash-card mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
       <h5 class="fw-bold text-white mb-0">Multimodal Fusion Timeline (Visual vs Audio vs Combined)</h5>
       <span class="text-dim small">Minute-by-minute behavioral dynamics across the session length</span>
@@ -72,7 +84,7 @@
       <span class="badge bg-dark border border-secondary text-warning"><i class="fa-solid fa-microphone me-1"></i> Audio 40%</span>
     </div>
   </div>
-  <div style="height: 320px;">
+  <div style="height: 330px;">
     <canvas id="multimodalChart"></canvas>
   </div>
 </div>
@@ -83,7 +95,7 @@
     <div class="dash-card h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="fw-bold text-white mb-0">Visual Behavioral Time-Series</h5>
-        <span class="badge bg-dark border border-secondary text-muted">Sampling Interval: 5 min</span>
+        <span class="badge bg-dark border border-secondary text-muted">Sampling: 5-min Windows</span>
       </div>
       <div class="table-responsive">
         <table class="table-custom">
@@ -127,13 +139,13 @@
       <h5 class="fw-bold text-white mb-1">Attention Categories Distribution</h5>
       <p class="text-dim small mb-3">Observable student classroom engagement breakdown</p>
       
-      <div style="height: 220px;">
+      <div style="height: 230px;">
         <canvas id="categoryDonutChart"></canvas>
       </div>
 
       <div class="mt-4 pt-3 border-top border-secondary">
-        <div class="fw-semibold text-white small mb-2"><i class="fa-solid fa-lightbulb text-warning me-1"></i> Key Observation:</div>
-        <p class="text-muted small mb-0">
+        <div class="fw-semibold text-white small mb-1.5"><i class="fa-solid fa-lightbulb text-warning me-1"></i> Key Pedagogical Observation:</div>
+        <p class="text-muted small mb-0" style="line-height: 1.55;">
           Periods of lowest engagement typically coincide with sustained teacher monologues without vocal turn-taking. View AI Teaching Suggestions for recommended interactive micro-checkpoints.
         </p>
       </div>
@@ -144,12 +156,17 @@
 
 {% block scripts %}
 <script>
-  // Fetch real timeseries data from backend API
   fetch("{{ url_for('analytics.api_timeseries', session_id=session.id) }}")
     .then(r => r.json())
     .then(data => {
       // 1. Multimodal Line Chart
-      const mmCtx = document.getElementById('multimodalChart').getContext('2d');
+      const mmCanvas = document.getElementById('multimodalChart');
+      const mmCtx = mmCanvas.getContext('2d');
+
+      const gradientCombined = mmCtx.createLinearGradient(0, 0, 0, 300);
+      gradientCombined.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+      gradientCombined.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
       new Chart(mmCtx, {
         type: 'line',
         data: {
@@ -159,11 +176,14 @@
               label: 'Combined Engagement Index',
               data: data.combined_scores,
               borderColor: '#38bdf8',
-              backgroundColor: 'rgba(56, 189, 248, 0.15)',
-              borderWidth: 3,
+              backgroundColor: gradientCombined,
+              borderWidth: 3.5,
               fill: true,
-              tension: 0.35,
-              pointRadius: 4
+              tension: 0.4,
+              pointRadius: 5,
+              pointBackgroundColor: '#38bdf8',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 2
             },
             {
               label: 'Visual Attention (60% Weight)',
@@ -191,11 +211,34 @@
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { labels: { color: '#94a3b8' } }
+            legend: {
+              labels: {
+                color: '#cbd5e1',
+                font: { family: 'Plus Jakarta Sans', size: 12, weight: 600 },
+                usePointStyle: true
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              titleColor: '#ffffff',
+              bodyColor: '#cbd5e1',
+              borderColor: 'rgba(148, 163, 184, 0.2)',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 10
+            }
           },
           scales: {
-            x: { grid: { color: 'rgba(30, 41, 59, 0.6)' }, ticks: { color: '#64748b' } },
-            y: { min: 20, max: 100, grid: { color: 'rgba(30, 41, 59, 0.6)' }, ticks: { color: '#64748b' } }
+            x: {
+              grid: { color: 'rgba(148, 163, 184, 0.08)' },
+              ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } }
+            },
+            y: {
+              min: 20,
+              max: 100,
+              grid: { color: 'rgba(148, 163, 184, 0.08)' },
+              ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } }
+            }
           }
         }
       });
@@ -208,16 +251,23 @@
           labels: ['High Engagement', 'Moderate Engagement', 'Low Observable'],
           datasets: [{
             data: [{{ category_distribution.high }}, {{ category_distribution.moderate }}, {{ category_distribution.low }}],
-            backgroundColor: ['#38bdf8', '#f59e0b', '#ef4444'],
-            borderWidth: 0
+            backgroundColor: ['#38bdf8', '#f59e0b', '#f43f5e'],
+            borderWidth: 4,
+            borderColor: '#0f172a',
+            hoverOffset: 6
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '70%',
+          cutout: '72%',
           plugins: {
-            legend: { labels: { color: '#94a3b8', font: { size: 11 } } }
+            legend: {
+              labels: {
+                color: '#cbd5e1',
+                font: { family: 'Plus Jakarta Sans', size: 11 }
+              }
+            }
           }
         }
       });

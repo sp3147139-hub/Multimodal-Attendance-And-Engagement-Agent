@@ -3,12 +3,12 @@
 {% block title %}Live Camera Feed - Session #{{ session.id }}{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
     <div class="d-flex align-items-center gap-2">
-      <span class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-      <h3 class="fw-bold text-white mb-0">Live Edge Video Stream</h3>
-      <span class="badge bg-secondary ms-2">{{ session.course_code }} - {{ session.title }}</span>
+      <span class="pulse-indicator"></span>
+      <h3 class="fw-bold text-white mb-0" style="letter-spacing: -0.03em;">Edge Vision Live Inference</h3>
+      <span class="badge bg-secondary ms-2 font-monospace">{{ session.course_code }} - {{ session.title }}</span>
     </div>
     <p class="text-muted small mb-0 mt-1">Multi-face detection, sustained presence tracking, and head-pose orientation analysis.</p>
   </div>
@@ -23,16 +23,34 @@
 </div>
 
 <div class="row g-3">
-  <!-- Video Feed Stream Container -->
+  <!-- Video Feed Stream Container with HUD Styling -->
   <div class="col-lg-8">
-    <div class="dash-card p-2 text-center" style="background: #000; border-color: rgba(56, 189, 248, 0.4);">
-      <div style="position: relative; width: 100%; border-radius: 8px; overflow: hidden; min-height: 440px;">
+    <div class="dash-card p-3" style="background: rgba(11, 15, 25, 0.95); border: 1px solid rgba(56, 189, 248, 0.3); box-shadow: 0 0 30px rgba(2, 132, 199, 0.2);">
+      <!-- Stream Header Controls -->
+      <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-danger text-white px-2 py-0.5 font-monospace" style="font-size: 0.72rem; font-weight: 700;">
+            <i class="fa-solid fa-circle me-1" style="font-size: 0.5rem;"></i> REC LIVE
+          </span>
+          <span class="small font-monospace text-dim" style="font-size: 0.76rem;">FPS: 25.0 &bull; LATENCY: &lt;40ms</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-dark border border-secondary text-info font-monospace" style="font-size: 0.72rem;">
+            <i class="fa-solid fa-microchip me-1"></i> OpenCV Engine
+          </span>
+        </div>
+      </div>
+
+      <!-- Main Video Feed Stream -->
+      <div style="position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid rgba(255, 255, 255, 0.08);">
         <img src="{{ url_for('attendance.video_feed', session_id=session.id) }}" alt="Live Camera Feed" style="width: 100%; height: auto; max-height: 520px; object-fit: contain; display: block; margin: 0 auto;">
       </div>
 
-      <div class="p-2 d-flex justify-content-between align-items-center text-dim small border-top border-dark mt-2">
-        <span><i class="fa-solid fa-video text-success me-1"></i> Stream Protocol: MJPEG Multipart Feed</span>
-        <span><i class="fa-solid fa-shield-halved text-info me-1"></i> Privacy: Local RAM Buffer Only</span>
+      <!-- Stream Telemetry Footer -->
+      <div class="p-2 d-flex flex-wrap justify-content-between align-items-center text-dim small border-top border-secondary mt-3" style="font-size: 0.78rem;">
+        <span><i class="fa-solid fa-video text-success me-1"></i> MJPEG Low-Latency Feed</span>
+        <span><i class="fa-solid fa-stopwatch text-warning me-1"></i> Sustained Threshold: 3.0s</span>
+        <span><i class="fa-solid fa-shield-halved text-info me-1"></i> Local RAM Processing Only</span>
       </div>
     </div>
   </div>
@@ -41,27 +59,32 @@
   <div class="col-lg-4">
     <div class="dash-card h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold text-white mb-0">Active Participants</h5>
-        <span class="badge bg-dark border border-secondary text-info">Real-time</span>
+        <h5 class="fw-bold text-white mb-0">Verified Participants</h5>
+        <span class="badge bg-dark border border-secondary text-info">Live Sync</span>
       </div>
 
-      <div class="p-3 rounded mb-3" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
-        <div class="d-flex justify-content-between text-dim small mb-1">
-          <span>Sustained Presence Threshold:</span>
-          <span class="text-white fw-bold">3.0 Seconds</span>
+      <div class="p-3 rounded-3 mb-3" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-card);">
+        <div class="d-flex justify-content-between text-dim small mb-1.5">
+          <span>Presence Requirement:</span>
+          <span class="text-white fw-bold">3.0s Sustained</span>
         </div>
-        <div class="progress" style="height: 6px; background-color: #1e293b;">
-          <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+        <div class="progress" style="height: 6px; background-color: rgba(255, 255, 255, 0.08); border-radius: 999px;">
+          <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" style="width: 100%; border-radius: 999px;"></div>
         </div>
       </div>
 
-      <div class="text-muted small fw-semibold mb-2">Live Session Verified Roster:</div>
-      <div style="max-height: 380px; overflow-y: auto;">
+      <div class="text-muted small fw-semibold mb-2">Cohort Attendance Status:</div>
+      <div style="max-height: 420px; overflow-y: auto;" class="pe-1">
         {% for r in attendance_records %}
-          <div class="d-flex justify-content-between align-items-center p-2 mb-2 rounded" style="background: rgba(17, 24, 39, 0.8); border: 1px solid var(--border-color);">
-            <div>
-              <div class="fw-semibold text-white small">{{ r.student_name }}</div>
-              <code class="text-dim" style="font-size: 0.72rem;">{{ r.student_code }}</code>
+          <div class="d-flex justify-content-between align-items-center p-2.5 mb-2 rounded-3" style="background: rgba(17, 24, 39, 0.8); border: 1px solid var(--border-card);">
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-circle bg-dark border border-secondary text-info d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 0.75rem;">
+                {{ r.student_name[:1] }}
+              </div>
+              <div>
+                <div class="fw-semibold text-white small">{{ r.student_name }}</div>
+                <code class="text-dim" style="font-size: 0.7rem;">{{ r.student_code }}</code>
+              </div>
             </div>
             <div>
               {% if r.status == 'Present' %}
