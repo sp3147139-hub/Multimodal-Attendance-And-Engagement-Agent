@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Classrooms - Aegis Multimodal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-white mb-1">Classroom & Smart Lab Management</h3>
+    <p class="text-muted small mb-0">Physical rooms equipped with edge cameras, microphones, and attendance rosters.</p>
+  </div>
+  <button class="btn btn-cyan btn-sm" data-bs-toggle="modal" data-bs-target="#addClassroomModal">
+    <i class="fa-solid fa-plus me-1"></i> Add Classroom
+  </button>
+</div>
+
+<div class="row g-3">
+  {% for cr in classrooms %}
+    <div class="col-md-6 col-xl-4">
+      <div class="dash-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <span class="badge bg-secondary mb-2">{{ cr.code }}</span>
+            <h5 class="fw-bold text-white mb-0">{{ cr.name }}</h5>
+          </div>
+          <div class="stat-icon-wrapper" style="background: rgba(2, 132, 199, 0.15); color: var(--accent-cyan);">
+            <i class="fa-solid fa-school"></i>
+          </div>
+        </div>
+
+        <p class="text-muted small mb-3">{{ cr.description or 'Smart-enabled classroom' }}</p>
+
+        <div class="pt-3 border-top border-secondary d-flex justify-content-between text-dim small">
+          <span><i class="fa-solid fa-users me-1 text-info"></i> Capacity: <b>{{ cr.capacity }}</b></span>
+          <span><i class="fa-solid fa-graduation-cap me-1 text-warning"></i> Enrolled: <b>{{ cr.student_count }}</b></span>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12">
+      <div class="dash-card text-center py-5 text-muted">
+        <i class="fa-solid fa-school fs-1 text-dim mb-3"></i>
+        <p>No classrooms configured yet. Click "Add Classroom" to set one up.</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Modal: Add Classroom -->
+<div class="modal fade" id="addClassroomModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <div class="modal-header modal-header-custom">
+        <h5 class="modal-title fw-bold text-white">Add Smart Classroom</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.manage_classrooms') }}">
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small text-muted">Classroom Name</label>
+            <input type="text" name="name" class="form-control form-control-custom" placeholder="e.g. Room 301 - AI & Computer Vision Lab" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small text-muted">Room Code</label>
+              <input type="text" name="code" class="form-control form-control-custom" placeholder="e.g. CS-301" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small text-muted">Seating Capacity</label>
+              <input type="number" name="capacity" class="form-control form-control-custom" value="40" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small text-muted">Acoustic & Sensor Description</label>
+            <textarea name="description" class="form-control form-control-custom" rows="3" placeholder="Sensors, camera positions, microphone hardware details..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-cyan">Save Classroom</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

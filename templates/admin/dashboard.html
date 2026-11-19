@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Aegis Multimodal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-white mb-1">Administrative Overview</h3>
+    <p class="text-muted small mb-0">System health, institutional metrics, and user management.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.manage_teachers') }}" class="btn btn-outline-custom btn-sm">
+      <i class="fa-solid fa-user-plus me-1"></i> Add Teacher
+    </a>
+    <a href="{{ url_for('students.index') }}" class="btn btn-outline-custom btn-sm">
+      <i class="fa-solid fa-graduation-cap me-1"></i> Manage Students
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4 col-xl-2">
+    <div class="dash-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Students</span>
+        <div class="stat-icon-wrapper" style="background: rgba(56, 189, 248, 0.1); color: var(--accent-cyan);">
+          <i class="fa-solid fa-user-graduate"></i>
+        </div>
+      </div>
+      <div class="stat-val">{{ total_students }}</div>
+      <div class="text-dim small mt-1">Enrolled with consent</div>
+    </div>
+  </div>
+
+  <div class="col-md-4 col-xl-2">
+    <div class="dash-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Teachers</span>
+        <div class="stat-icon-wrapper" style="background: rgba(99, 102, 241, 0.1); color: var(--accent-indigo);">
+          <i class="fa-solid fa-chalkboard-user"></i>
+        </div>
+      </div>
+      <div class="stat-val">{{ total_teachers }}</div>
+      <div class="text-dim small mt-1">Active faculty</div>
+    </div>
+  </div>
+
+  <div class="col-md-4 col-xl-2">
+    <div class="dash-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Classrooms</span>
+        <div class="stat-icon-wrapper" style="background: rgba(245, 158, 11, 0.1); color: var(--accent-amber);">
+          <i class="fa-solid fa-school"></i>
+        </div>
+      </div>
+      <div class="stat-val">{{ total_classrooms }}</div>
+      <div class="text-dim small mt-1">Smart rooms configured</div>
+    </div>
+  </div>
+
+  <div class="col-md-4 col-xl-2">
+    <div class="dash-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Sessions</span>
+        <div class="stat-icon-wrapper" style="background: rgba(16, 185, 129, 0.1); color: var(--accent-emerald);">
+          <i class="fa-solid fa-video"></i>
+        </div>
+      </div>
+      <div class="stat-val">{{ total_sessions }}</div>
+      <div class="text-dim small mt-1">Lectures tracked</div>
+    </div>
+  </div>
+
+  <div class="col-md-4 col-xl-2">
+    <div class="dash-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Avg Attendance</span>
+        <div class="stat-icon-wrapper" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
+          <i class="fa-solid fa-chart-column"></i>
+        </div>
+      </div>
+      <div class="stat-val">{{ avg_attendance }}%</div>
+      <div class="text-dim small mt-1">Institutional rate</div>
+    </div>
+  </div>
+
+  <div class="col-md-4 col-xl-2">
+    <div class="dash-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Avg Engagement</span>
+        <div class="stat-icon-wrapper" style="background: rgba(168, 85, 247, 0.1); color: #c084fc;">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+      </div>
+      <div class="stat-val">{{ avg_engagement }}</div>
+      <div class="text-dim small mt-1">Score out of 100</div>
+    </div>
+  </div>
+</div>
+
+<!-- Architecture & System Status Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-white mb-0">Recent Classroom Sessions</h5>
+        <a href="{{ url_for('sessions.index') }}" class="small text-info text-decoration-none">View All <i class="fa-solid fa-arrow-right ms-1"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table-custom">
+          <thead>
+            <tr>
+              <th>Course</th>
+              <th>Classroom</th>
+              <th>Teacher</th>
+              <th>Date</th>
+              <th>Attendance</th>
+              <th>Engagement</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in recent_sessions %}
+              <tr>
+                <td>
+                  <span class="fw-semibold text-white">{{ s.course_code }}</span>
+                  <div class="text-dim small text-truncate" style="max-width: 140px;">{{ s.title }}</div>
+                </td>
+                <td class="small">{{ s.classroom_name }}</td>
+                <td class="small">{{ s.teacher_name }}</td>
+                <td class="small text-dim">{{ s.start_time }}</td>
+                <td>
+                  <span class="small fw-semibold text-white">{{ s.total_present }}/{{ s.total_students_enrolled }}</span>
+                  <span class="text-dim small">({{ s.attendance_rate }}%)</span>
+                </td>
+                <td>
+                  <span class="badge-custom {% if s.avg_engagement_score >= 75 %}badge-high{% elif s.avg_engagement_score >= 50 %}badge-moderate{% else %}badge-low{% endif %}">
+                    {{ s.avg_engagement_score }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge {% if s.status == 'active' %}bg-success{% else %}bg-secondary{% endif %} text-white">
+                    {{ s.status|upper }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{{ url_for('attendance.monitor', session_id=s.id) }}" class="btn btn-sm btn-outline-custom">
+                    <i class="fa-solid fa-eye"></i>
+                  </a>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="8" class="text-center text-muted py-4">No sessions recorded yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="dash-card h-100">
+      <h5 class="fw-bold text-white mb-3">System & AI Engine Status</h5>
+      
+      <div class="d-flex align-items-center justify-content-between p-3 rounded mb-2" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+        <div class="d-flex align-items-center gap-3">
+          <i class="fa-solid fa-camera-retro text-cyan fs-5"></i>
+          <div>
+            <div class="fw-semibold text-white small">OpenCV Face & Pose Engine</div>
+            <div class="text-dim" style="font-size: 0.72rem;">Haar & Geometric Feature Tracking</div>
+          </div>
+        </div>
+        <span class="badge-custom badge-present">ONLINE</span>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between p-3 rounded mb-2" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+        <div class="d-flex align-items-center gap-3">
+          <i class="fa-solid fa-microphone-lines text-warning fs-5"></i>
+          <div>
+            <div class="fw-semibold text-white small">Audio Acoustic Signal Engine</div>
+            <div class="text-dim" style="font-size: 0.72rem;">RMS, ZCR & Adaptive VAD</div>
+          </div>
+        </div>
+        <span class="badge-custom badge-present">ONLINE</span>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between p-3 rounded mb-2" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+        <div class="d-flex align-items-center gap-3">
+          <i class="fa-solid fa-code-merge text-info fs-5"></i>
+          <div>
+            <div class="fw-semibold text-white small">Multimodal Fusion Engine</div>
+            <div class="text-dim" style="font-size: 0.72rem;">Calibrated Audio-Visual Weights</div>
+          </div>
+        </div>
+        <span class="badge-custom badge-present">ACTIVE</span>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between p-3 rounded mb-3" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+        <div class="d-flex align-items-center gap-3">
+          <i class="fa-solid fa-wand-magic-sparkles text-primary fs-5"></i>
+          <div>
+            <div class="fw-semibold text-white small">Gemini & Offline Fallback</div>
+            <div class="text-dim" style="font-size: 0.72rem;">Pedagogical Decision Support</div>
+          </div>
+        </div>
+        <span class="badge-custom badge-high">READY</span>
+      </div>
+
+      <div class="alert alert-dark small mb-0 border-secondary">
+        <i class="fa-solid fa-circle-check text-success me-1"></i> Privacy Assurance: Strictly edge-processed. No raw student biometric images are sent over the cloud.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

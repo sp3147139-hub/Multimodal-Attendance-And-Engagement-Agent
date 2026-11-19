@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Export Center - Aegis Multimodal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-white mb-1">Reports & Data Export Center</h3>
+    <p class="text-muted small mb-0">Generate verified attendance registers, multimodal engagement summaries, and official administrative exports.</p>
+  </div>
+</div>
+
+<!-- Report Types Overview Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="dash-card h-100">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="stat-icon-wrapper" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald);">
+          <i class="fa-solid fa-file-excel"></i>
+        </div>
+        <div>
+          <h5 class="fw-bold text-white mb-0">Excel Workbook (.xlsx)</h5>
+          <span class="text-dim small">Multi-sheet comprehensive audit</span>
+        </div>
+      </div>
+      <p class="text-muted small mb-0">
+        Includes full attendance roster with timestamps, detection confidence, verification methods, and minute-by-minute multimodal analytics timeline.
+      </p>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="dash-card h-100">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="stat-icon-wrapper" style="background: rgba(239, 68, 68, 0.15); color: var(--accent-rose);">
+          <i class="fa-solid fa-file-pdf"></i>
+        </div>
+        <div>
+          <h5 class="fw-bold text-white mb-0">Executive PDF Report</h5>
+          <span class="text-dim small">Institutional decision document</span>
+        </div>
+      </div>
+      <p class="text-muted small mb-0">
+        Professional printable summary formatted with executive KPI tables, student attendance breakdown, and AI teaching recommendations.
+      </p>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="dash-card h-100">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="stat-icon-wrapper" style="background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan);">
+          <i class="fa-solid fa-file-csv"></i>
+        </div>
+        <div>
+          <h5 class="fw-bold text-white mb-0">Raw CSV Export</h5>
+          <span class="text-dim small">SIS & LMS interoperability</span>
+        </div>
+      </div>
+      <p class="text-muted small mb-0">
+        Plain text tabular format suitable for importing directly into Canvas, Blackboard, Moodle, or campus relational databases.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Sessions Table with Direct Downloads -->
+<div class="dash-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold text-white mb-0">Classroom Session Reports Available for Export</h5>
+    <span class="text-dim small">Select format to initiate immediate download</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table-custom">
+      <thead>
+        <tr>
+          <th>Session</th>
+          <th>Classroom</th>
+          <th>Date</th>
+          <th>Attendance</th>
+          <th>Avg Engagement</th>
+          <th>Status</th>
+          <th class="text-end">Download Exports</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+          <tr>
+            <td>
+              <div class="fw-semibold text-white">{{ s.course_code }} - {{ s.title }}</div>
+              <div class="text-dim small">Session ID #{{ s.id }}</div>
+            </td>
+            <td class="small">{{ s.classroom_name }}</td>
+            <td class="small text-dim">{{ s.start_time }}</td>
+            <td>
+              <span class="fw-semibold text-white">{{ s.total_present }}/{{ s.total_students_enrolled }}</span>
+              <span class="text-dim small">({{ s.attendance_rate }}%)</span>
+            </td>
+            <td>
+              <span class="badge-custom {% if s.avg_engagement_score >= 75 %}badge-high{% elif s.avg_engagement_score >= 50 %}badge-moderate{% else %}badge-low{% endif %}">
+                {{ s.avg_engagement_score }}
+              </span>
+            </td>
+            <td>
+              <span class="badge {% if s.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">
+                {{ s.status|upper }}
+              </span>
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <a href="{{ url_for('reports.export_csv', session_id=s.id) }}" class="btn btn-outline-info" title="Download CSV">
+                  <i class="fa-solid fa-file-csv me-1"></i> CSV
+                </a>
+                <a href="{{ url_for('reports.export_excel', session_id=s.id) }}" class="btn btn-outline-success" title="Download Excel">
+                  <i class="fa-solid fa-file-excel me-1"></i> Excel
+                </a>
+                <a href="{{ url_for('reports.export_pdf', session_id=s.id) }}" class="btn btn-outline-danger" title="Download PDF">
+                  <i class="fa-solid fa-file-pdf me-1"></i> PDF
+                </a>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-5">No sessions available for report generation.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

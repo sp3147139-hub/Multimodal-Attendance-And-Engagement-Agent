@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}Engagement Analytics - Session #{{ session.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <h3 class="fw-bold text-white mb-0">Multimodal Engagement Analytics</h3>
+      <span class="badge bg-secondary ms-2">{{ session.course_code }} - {{ session.title }}</span>
+    </div>
+    <p class="text-muted small mb-0 mt-1">Synchronized fusion of visual behavioral indicators and acoustic interaction dynamics.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('ai.suggestions_view', session_id=session.id) }}" class="btn btn-cyan btn-sm">
+      <i class="fa-solid fa-wand-magic-sparkles me-1"></i> AI Teaching Advice
+    </a>
+    <a href="{{ url_for('attendance.monitor', session_id=session.id) }}" class="btn btn-outline-custom btn-sm">
+      <i class="fa-solid fa-users-viewfinder me-1"></i> Attendance Roster
+    </a>
+  </div>
+</div>
+
+<!-- Ethical Boundary Alert -->
+<div class="alert alert-dark border-secondary small mb-4 py-2" style="background-color: rgba(17, 24, 39, 0.9);">
+  <i class="fa-solid fa-circle-info text-info me-2"></i>
+  <b>Ethical Decision-Support Note:</b>
+  These metrics reflect physical head-pose, movement frequency, and room acoustic patterns. They serve solely as instructional decision support for educators and do not measure student emotional state, mental capacity, or cognitive aptitude.
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="dash-card">
+      <span class="text-muted small fw-semibold">Combined Engagement</span>
+      <div class="stat-val text-info">{{ session.avg_engagement_score }}</div>
+      <div class="text-dim small mt-1">Weighted multimodal fusion (0-100)</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="dash-card">
+      <span class="text-muted small fw-semibold">High Engagement Windows</span>
+      <div class="stat-val text-success">{{ category_distribution.high }}</div>
+      <div class="text-dim small mt-1">Sample intervals scoring >= 75%</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="dash-card">
+      <span class="text-muted small fw-semibold">Moderate Windows</span>
+      <div class="stat-val text-warning">{{ category_distribution.moderate }}</div>
+      <div class="text-dim small mt-1">Sample intervals (50% - 74.9%)</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="dash-card">
+      <span class="text-muted small fw-semibold">Low Observable Windows</span>
+      <div class="stat-val text-danger">{{ category_distribution.low }}</div>
+      <div class="text-dim small mt-1">Attention dips / fatigue periods</div>
+    </div>
+  </div>
+</div>
+
+<!-- Multimodal Timeline Chart -->
+<div class="dash-card mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="fw-bold text-white mb-0">Multimodal Fusion Timeline (Visual vs Audio vs Combined)</h5>
+      <span class="text-dim small">Minute-by-minute behavioral dynamics across the session length</span>
+    </div>
+    <div class="d-flex gap-2">
+      <span class="badge bg-dark border border-secondary text-info"><i class="fa-solid fa-eye me-1"></i> Visual 60%</span>
+      <span class="badge bg-dark border border-secondary text-warning"><i class="fa-solid fa-microphone me-1"></i> Audio 40%</span>
+    </div>
+  </div>
+  <div style="height: 320px;">
+    <canvas id="multimodalChart"></canvas>
+  </div>
+</div>
+
+<!-- Breakdown Rows: Inactivity & Pose vs Audio Logs -->
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-white mb-0">Visual Behavioral Time-Series</h5>
+        <span class="badge bg-dark border border-secondary text-muted">Sampling Interval: 5 min</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table-custom">
+          <thead>
+            <tr>
+              <th>Timeline</th>
+              <th>Visual Score</th>
+              <th>Audio Score</th>
+              <th>Fused Index</th>
+              <th>Category</th>
+              <th>Inactivity Ratio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in engagement_logs %}
+              <tr>
+                <td><code class="text-white">{{ "%02d:%02d"|format(log.timestamp_offset // 60, log.timestamp_offset % 60) }}</code></td>
+                <td><span class="text-info fw-semibold">{{ log.visual_score }}</span></td>
+                <td><span class="text-warning fw-semibold">{{ log.audio_score }}</span></td>
+                <td><span class="text-white fw-bold">{{ log.combined_score }}</span></td>
+                <td>
+                  <span class="badge-custom {% if log.category == 'High Engagement' %}badge-high{% elif log.category == 'Moderate Engagement' %}badge-moderate{% else %}badge-low{% endif %}">
+                    {{ log.category }}
+                  </span>
+                </td>
+                <td class="text-dim small">{{ (log.inactivity_ratio * 100)|round(1) }}%</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center text-muted py-4">No timeline logs recorded.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="dash-card h-100">
+      <h5 class="fw-bold text-white mb-1">Attention Categories Distribution</h5>
+      <p class="text-dim small mb-3">Observable student classroom engagement breakdown</p>
+      
+      <div style="height: 220px;">
+        <canvas id="categoryDonutChart"></canvas>
+      </div>
+
+      <div class="mt-4 pt-3 border-top border-secondary">
+        <div class="fw-semibold text-white small mb-2"><i class="fa-solid fa-lightbulb text-warning me-1"></i> Key Observation:</div>
+        <p class="text-muted small mb-0">
+          Periods of lowest engagement typically coincide with sustained teacher monologues without vocal turn-taking. View AI Teaching Suggestions for recommended interactive micro-checkpoints.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Fetch real timeseries data from backend API
+  fetch("{{ url_for('analytics.api_timeseries', session_id=session.id) }}")
+    .then(r => r.json())
+    .then(data => {
+      // 1. Multimodal Line Chart
+      const mmCtx = document.getElementById('multimodalChart').getContext('2d');
+      new Chart(mmCtx, {
+        type: 'line',
+        data: {
+          labels: data.timestamps,
+          datasets: [
+            {
+              label: 'Combined Engagement Index',
+              data: data.combined_scores,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.15)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 4
+            },
+            {
+              label: 'Visual Attention (60% Weight)',
+              data: data.visual_scores,
+              borderColor: '#10b981',
+              borderDash: [5, 5],
+              borderWidth: 2,
+              pointRadius: 3,
+              fill: false,
+              tension: 0.35
+            },
+            {
+              label: 'Audio Participation (40% Weight)',
+              data: data.audio_scores,
+              borderColor: '#f59e0b',
+              borderDash: [3, 3],
+              borderWidth: 2,
+              pointRadius: 3,
+              fill: false,
+              tension: 0.35
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#94a3b8' } }
+          },
+          scales: {
+            x: { grid: { color: 'rgba(30, 41, 59, 0.6)' }, ticks: { color: '#64748b' } },
+            y: { min: 20, max: 100, grid: { color: 'rgba(30, 41, 59, 0.6)' }, ticks: { color: '#64748b' } }
+          }
+        }
+      });
+
+      // 2. Category Donut
+      const catCtx = document.getElementById('categoryDonutChart').getContext('2d');
+      new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['High Engagement', 'Moderate Engagement', 'Low Observable'],
+          datasets: [{
+            data: [{{ category_distribution.high }}, {{ category_distribution.moderate }}, {{ category_distribution.low }}],
+            backgroundColor: ['#38bdf8', '#f59e0b', '#ef4444'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: {
+            legend: { labels: { color: '#94a3b8', font: { size: 11 } } }
+          }
+        }
+      });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Students - Aegis Multimodal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-white mb-1">Enrolled Student Directory</h3>
+    <p class="text-muted small mb-0">Student roster records, classroom assignment, and biometric verification consent.</p>
+  </div>
+  <button class="btn btn-cyan btn-sm" data-bs-toggle="modal" data-bs-target="#registerStudentModal">
+    <i class="fa-solid fa-user-plus me-1"></i> Register Student
+  </button>
+</div>
+
+<!-- Search & Filters -->
+<div class="dash-card mb-4 p-3">
+  <form method="GET" action="{{ url_for('students.index') }}" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <div class="input-group">
+        <span class="input-group-text bg-dark border-secondary text-dim"><i class="fa-solid fa-magnifying-glass"></i></span>
+        <input type="text" name="search" class="form-control form-control-custom" placeholder="Search by name, student ID, email..." value="{{ search_query }}">
+      </div>
+    </div>
+    <div class="col-md-4">
+      <select name="classroom_id" class="form-select form-control-custom" onchange="this.form.submit()">
+        <option value="">All Classrooms</option>
+        {% for cr in classrooms %}
+          <option value="{{ cr.id }}" {% if selected_classroom == cr.id %}selected{% endif %}>{{ cr.code }} - {{ cr.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-outline-custom w-100">Filter</button>
+      <a href="{{ url_for('students.index') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<!-- Student Roster Table -->
+<div class="dash-card">
+  <div class="table-responsive">
+    <table class="table-custom">
+      <thead>
+        <tr>
+          <th>Student ID</th>
+          <th>Full Name</th>
+          <th>Email Address</th>
+          <th>Gender</th>
+          <th>Assigned Classroom</th>
+          <th>Biometric Consent</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+          <tr>
+            <td><code class="text-info fw-bold">{{ s.student_id }}</code></td>
+            <td class="fw-semibold text-white">
+              <i class="fa-solid fa-circle-user text-secondary me-2"></i>{{ s.full_name }}
+            </td>
+            <td class="text-muted">{{ s.email }}</td>
+            <td class="text-dim small">{{ s.gender }}</td>
+            <td><span class="badge bg-dark border border-secondary text-info">{{ s.classroom_name }}</span></td>
+            <td>
+              {% if s.biometric_consent %}
+                <span class="badge-custom badge-present">
+                  <i class="fa-solid fa-shield-check"></i> Consent Granted
+                </span>
+              {% else %}
+                <span class="badge-custom badge-low">
+                  <i class="fa-solid fa-ban"></i> Opted Out (Manual Only)
+                </span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('students.delete_student', student_id=s.id) }}" onsubmit="return confirm('Are you sure you want to remove {{ s.full_name }}?');" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Student">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-5">
+              <i class="fa-solid fa-user-slash fs-2 mb-2 text-dim d-block"></i>
+              No students match the selected filter.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Register Student -->
+<div class="modal fade" id="registerStudentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <div class="modal-header modal-header-custom">
+        <h5 class="modal-title fw-bold text-white">Register New Student</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="{{ url_for('students.add_student') }}" enctype="multipart/form-data">
+        <div class="modal-body p-4">
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small text-muted">Student ID</label>
+              <input type="text" name="student_id" class="form-control form-control-custom" placeholder="e.g. STU-011" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small text-muted">Gender</label>
+              <select name="gender" class="form-select form-control-custom">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small text-muted">Full Name</label>
+            <input type="text" name="full_name" class="form-control form-control-custom" placeholder="e.g. Priya Sharma" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small text-muted">Campus Email Address</label>
+            <input type="email" name="email" class="form-control form-control-custom" placeholder="e.g. priya.sharma@campus.edu" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small text-muted">Classroom Section</label>
+            <select name="classroom_id" class="form-select form-control-custom" required>
+              {% for cr in classrooms %}
+                <option value="{{ cr.id }}">{{ cr.code }} - {{ cr.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small text-muted">Optional Enrollment Photo (Local Only)</label>
+            <input type="file" name="photo" class="form-control form-control-custom" accept="image/*">
+            <div class="text-dim small mt-1">Processed locally on edge node; never uploaded to third-party clouds.</div>
+          </div>
+
+          <div class="p-3 rounded mb-3" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="biometric_consent" id="consentCheck" checked>
+              <label class="form-check-label small text-white fw-semibold" for="consentCheck">
+                Explicit Consent for Automated Face-Based Sustained Attendance
+              </label>
+            </div>
+            <div class="text-dim small mt-1" style="font-size: 0.75rem;">
+              If unchecked, student will not be matched automatically and must be confirmed manually by the teacher.
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-cyan">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Live Camera Feed - Session #{{ session.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
+      <h3 class="fw-bold text-white mb-0">Live Edge Video Stream</h3>
+      <span class="badge bg-secondary ms-2">{{ session.course_code }} - {{ session.title }}</span>
+    </div>
+    <p class="text-muted small mb-0 mt-1">Multi-face detection, sustained presence tracking, and head-pose orientation analysis.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('attendance.monitor', session_id=session.id) }}" class="btn btn-outline-custom btn-sm">
+      <i class="fa-solid fa-list-check me-1"></i> Roster View
+    </a>
+    <a href="{{ url_for('analytics.engagement_view', session_id=session.id) }}" class="btn btn-cyan btn-sm">
+      <i class="fa-solid fa-chart-line me-1"></i> Multimodal Analytics
+    </a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Video Feed Stream Container -->
+  <div class="col-lg-8">
+    <div class="dash-card p-2 text-center" style="background: #000; border-color: rgba(56, 189, 248, 0.4);">
+      <div style="position: relative; width: 100%; border-radius: 8px; overflow: hidden; min-height: 440px;">
+        <img src="{{ url_for('attendance.video_feed', session_id=session.id) }}" alt="Live Camera Feed" style="width: 100%; height: auto; max-height: 520px; object-fit: contain; display: block; margin: 0 auto;">
+      </div>
+
+      <div class="p-2 d-flex justify-content-between align-items-center text-dim small border-top border-dark mt-2">
+        <span><i class="fa-solid fa-video text-success me-1"></i> Stream Protocol: MJPEG Multipart Feed</span>
+        <span><i class="fa-solid fa-shield-halved text-info me-1"></i> Privacy: Local RAM Buffer Only</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Attendance & Detection Sidebar -->
+  <div class="col-lg-4">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-white mb-0">Active Participants</h5>
+        <span class="badge bg-dark border border-secondary text-info">Real-time</span>
+      </div>
+
+      <div class="p-3 rounded mb-3" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+        <div class="d-flex justify-content-between text-dim small mb-1">
+          <span>Sustained Presence Threshold:</span>
+          <span class="text-white fw-bold">3.0 Seconds</span>
+        </div>
+        <div class="progress" style="height: 6px; background-color: #1e293b;">
+          <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <div class="text-muted small fw-semibold mb-2">Live Session Verified Roster:</div>
+      <div style="max-height: 380px; overflow-y: auto;">
+        {% for r in attendance_records %}
+          <div class="d-flex justify-content-between align-items-center p-2 mb-2 rounded" style="background: rgba(17, 24, 39, 0.8); border: 1px solid var(--border-color);">
+            <div>
+              <div class="fw-semibold text-white small">{{ r.student_name }}</div>
+              <code class="text-dim" style="font-size: 0.72rem;">{{ r.student_code }}</code>
+            </div>
+            <div>
+              {% if r.status == 'Present' %}
+                <span class="badge-custom badge-present small"><i class="fa-solid fa-check"></i> Present</span>
+              {% elif r.status == 'Late' %}
+                <span class="badge-custom badge-late small"><i class="fa-solid fa-clock"></i> Late</span>
+              {% else %}
+                <span class="badge-custom badge-absent small"><i class="fa-solid fa-xmark"></i> Absent</span>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Audio Activity Analytics - Session #{{ session.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <h3 class="fw-bold text-white mb-0">Classroom Acoustic Activity Analysis</h3>
+      <span class="badge bg-secondary ms-2">{{ session.course_code }} - {{ session.title }}</span>
+    </div>
+    <p class="text-muted small mb-0 mt-1">Non-invasive acoustic energy, speech activity duration, and conversational dynamics.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('analytics.engagement_view', session_id=session.id) }}" class="btn btn-outline-custom btn-sm">
+      <i class="fa-solid fa-chart-line me-1"></i> Multimodal Overview
+    </a>
+  </div>
+</div>
+
+<!-- Privacy Guarantee Card -->
+<div class="dash-card mb-4 p-3" style="border-left: 4px solid var(--accent-cyan);">
+  <div class="d-flex align-items-center gap-3">
+    <div class="stat-icon-wrapper" style="background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); width: 40px; height: 40px;">
+      <i class="fa-solid fa-shield-halved"></i>
+    </div>
+    <div>
+      <div class="fw-bold text-white small">Privacy-Preserving Acoustic Extraction</div>
+      <div class="text-dim small">
+        Raw student spoken conversation is <b>NEVER recorded, transcribed, or stored</b>. Only numerical acoustic energy envelopes (RMS), zero-crossing rates (ZCR), and activity interval timestamps are extracted in RAM.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="dash-card h-100">
+      <h5 class="fw-bold text-white mb-1">Acoustic Energy Envelope (RMS) & ZCR Dynamics</h5>
+      <p class="text-dim small mb-3">Distinguishes between classroom silence, structured lecture, and active peer dialogue</p>
+      <div style="height: 260px;">
+        <canvas id="audioWaveChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="dash-card h-100">
+      <h5 class="fw-bold text-white mb-1">Interaction Dynamics</h5>
+      <p class="text-dim small mb-3">Categorization of classroom acoustic environments</p>
+      
+      <div class="p-3 rounded mb-2" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small fw-semibold text-white">Active Discussion</span>
+          <span class="badge bg-success">Interactive</span>
+        </div>
+        <div class="text-dim small mt-1">Dynamic vocal turns, high engagement factor</div>
+      </div>
+
+      <div class="p-3 rounded mb-2" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small fw-semibold text-white">Teacher Monologue</span>
+          <span class="badge bg-primary">Lecture Mode</span>
+        </div>
+        <div class="text-dim small mt-1">Single continuous speaker, low peer turn-taking</div>
+      </div>
+
+      <div class="p-3 rounded mb-2" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small fw-semibold text-white">Group Buzz</span>
+          <span class="badge bg-info">Collaborative</span>
+        </div>
+        <div class="text-dim small mt-1">Multi-source student breakout discussion</div>
+      </div>
+
+      <div class="p-3 rounded" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color);">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small fw-semibold text-white">Classroom Silence</span>
+          <span class="badge bg-secondary">Quiet / Test</span>
+        </div>
+        <div class="text-dim small mt-1">Individual writing, contemplation, or inattention</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Audio Logs Table -->
+<div class="dash-card">
+  <h5 class="fw-bold text-white mb-3">Acoustic Signal Processing Logs</h5>
+  <div class="table-responsive">
+    <table class="table-custom">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>RMS Energy</th>
+          <th>Zero Crossing Rate</th>
+          <th>Voice Activity (VAD)</th>
+          <th>Speech Duration</th>
+          <th>Silence Duration</th>
+          <th>Interaction Category</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in audio_logs %}
+          <tr>
+            <td><code class="text-white">{{ "%02d:%02d"|format(a.timestamp_offset // 60, a.timestamp_offset % 60) }}</code></td>
+            <td><span class="text-info fw-semibold">{{ a.rms_energy }}</span></td>
+            <td><span class="text-dim small">{{ a.zero_crossing_rate }}</span></td>
+            <td>
+              {% if a.voice_activity %}
+                <span class="badge-custom badge-present small"><i class="fa-solid fa-microphone"></i> Detected</span>
+              {% else %}
+                <span class="badge-custom badge-low small"><i class="fa-solid fa-microphone-slash"></i> Inactive</span>
+              {% endif %}
+            </td>
+            <td class="text-dim small">{{ a.speech_duration }}s</td>
+            <td class="text-dim small">{{ a.silence_duration }}s</td>
+            <td>
+              <span class="badge {% if a.interaction_level == 'Active Discussion' %}bg-success{% elif a.interaction_level == 'Group Buzz' %}bg-info{% elif a.interaction_level == 'Teacher Monologue' %}bg-primary{% else %}bg-secondary{% endif %}">
+                {{ a.interaction_level }}
+              </span>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">No audio logs extracted.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  fetch("{{ url_for('analytics.api_timeseries', session_id=session.id) }}")
+    .then(r => r.json())
+    .then(data => {
+      const audioCtx = document.getElementById('audioWaveChart').getContext('2d');
+      new Chart(audioCtx, {
+        type: 'line',
+        data: {
+          labels: data.timestamps,
+          datasets: [
+            {
+              label: 'RMS Acoustic Energy (Amplified x100)',
+              data: data.rms_energies.map(v => v * 100),
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.15)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 4
+            },
+            {
+              label: 'Zero-Crossing Rate (ZCR x100)',
+              data: data.zcrs.map(v => v * 100),
+              borderColor: '#6366f1',
+              borderDash: [4, 4],
+              pointRadius: 3,
+              fill: false,
+              tension: 0.35
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#94a3b8' } }
+          },
+          scales: {
+            x: { grid: { color: 'rgba(30, 41, 59, 0.6)' }, ticks: { color: '#64748b' } },
+            y: { grid: { color: 'rgba(30, 41, 59, 0.6)' }, ticks: { color: '#64748b' } }
+          }
+        }
+      });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}AI Teaching Suggestions - Session #{{ session.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <h3 class="fw-bold text-white mb-0">AI Instructional Decision Support</h3>
+      <span class="badge bg-secondary ms-2">{{ session.course_code }} - {{ session.title }}</span>
+    </div>
+    <p class="text-muted small mb-0 mt-1">Pedagogical recommendations based on anonymized multimodal attention and acoustic dynamics.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="POST" action="{{ url_for('ai.generate_suggestions', session_id=session.id) }}">
+      <button type="submit" class="btn btn-cyan btn-sm">
+        <i class="fa-solid fa-arrows-rotate me-1"></i> Re-Analyze Session
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- AI Engine Status Banner -->
+<div class="dash-card mb-4 p-3 d-flex justify-content-between align-items-center">
+  <div class="d-flex align-items-center gap-3">
+    <div class="stat-icon-wrapper" style="background: rgba(99, 102, 241, 0.15); color: var(--accent-indigo); width: 42px; height: 42px;">
+      <i class="fa-solid fa-wand-magic-sparkles"></i>
+    </div>
+    <div>
+      <div class="fw-bold text-white small">
+        Engine: 
+        {% if suggestion and 'gemini' in suggestion.generated_by %}
+          <span class="text-info"><i class="fa-solid fa-cloud me-1"></i> Google Gemini API ({{ gemini_model }})</span>
+        {% else %}
+          <span class="text-warning"><i class="fa-solid fa-microchip me-1"></i> Local Rule-Based Pedagogical Expert System (Offline Ready)</span>
+        {% endif %}
+      </div>
+      <div class="text-dim small">
+        {% if is_gemini_active %}
+          Gemini API Key configured and active.
+        {% else %}
+          Local offline AI active (set <code>GEMINI_API_KEY</code> in <code>.env</code> to enable cloud-scale Gemini LLM).
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <span class="badge bg-dark border border-secondary text-info px-3 py-2">
+    <i class="fa-solid fa-shield-halved me-1"></i> Zero Raw Student Data Transmitted
+  </span>
+</div>
+
+{% if suggestion %}
+  <!-- Executive Feedback Card -->
+  <div class="dash-card mb-4" style="border-left: 4px solid var(--accent-cyan);">
+    <h5 class="fw-bold text-white mb-2">Executive Pedagogical Assessment</h5>
+    <p class="text-light lead mb-0" style="font-size: 1.05rem;">
+      {{ suggestion.overall_feedback }}
+    </p>
+  </div>
+
+  <!-- Attention Dip Windows & Pacing -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="dash-card h-100">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="fa-solid fa-triangle-exclamation text-warning fs-5"></i>
+          <h5 class="fw-bold text-white mb-0">Identified Low Engagement Intervals</h5>
+        </div>
+        <p class="text-dim small mb-3">Time intervals where visual attention or acoustic participation dipped below normal threshold:</p>
+        
+        {% if suggestion.low_engagement_intervals %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for interval in suggestion.low_engagement_intervals %}
+              <div class="p-2 px-3 rounded text-warning fw-semibold" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3);">
+                <i class="fa-solid fa-clock me-1"></i> {{ interval }}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-success small"><i class="fa-solid fa-circle-check me-1"></i> No critical attention dips identified during this session.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="dash-card h-100">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="fa-solid fa-stopwatch text-info fs-5"></i>
+          <h5 class="fw-bold text-white mb-0">Lecture Pacing Advice</h5>
+        </div>
+        <p class="text-dim small mb-2">Cognitive load distribution guidance:</p>
+        <p class="text-light mb-0 small">
+          {{ suggestion.pacing_advice or 'Maintain active 15-20 minute cognitive cycles with short interactive recap intervals.' }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actionable Recommendations -->
+  <div class="dash-card mb-4">
+    <h5 class="fw-bold text-white mb-3"><i class="fa-solid fa-list-check text-success me-2"></i> Actionable Teaching Recommendations</h5>
+    <div class="row g-3">
+      {% for rec in suggestion.actionable_recommendations %}
+        <div class="col-md-4">
+          <div class="p-3 rounded h-100" style="background: rgba(30, 41, 59, 0.45); border: 1px solid var(--border-color);">
+            <div class="fw-bold text-info mb-1"><i class="fa-solid fa-circle-arrow-right me-1"></i> Strategy #{{ loop.index }}</div>
+            <p class="text-light small mb-0">{{ rec }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Suggested Interactive Activities -->
+  {% if suggestion.suggested_activities %}
+    <div class="dash-card">
+      <h5 class="fw-bold text-white mb-2"><i class="fa-solid fa-puzzle-piece text-primary me-2"></i> Recommended Active-Learning Interventions</h5>
+      <p class="text-muted small mb-3">Targeted classroom exercises to revitalize student engagement:</p>
+      <div class="p-3 rounded" style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3);">
+        <div class="text-white fw-semibold">{{ suggestion.suggested_activities }}</div>
+      </div>
+    </div>
+  {% endif %}
+
+{% else %}
+  <div class="dash-card text-center py-5">
+    <i class="fa-solid fa-wand-magic-sparkles text-dim fs-1 mb-3"></i>
+    <h5 class="text-white fw-bold">No Suggestions Generated Yet</h5>
+    <p class="text-muted small mb-3">Click below to analyze this session's attendance and multimodal metrics.</p>
+    <form method="POST" action="{{ url_for('ai.generate_suggestions', session_id=session.id) }}">
+      <button type="submit" class="btn btn-cyan">
+        <i class="fa-solid fa-bolt me-1"></i> Generate AI Teaching Advice
+      </button>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}

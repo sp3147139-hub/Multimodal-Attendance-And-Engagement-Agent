@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Faculty & Teachers - Aegis Multimodal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-white mb-1">Faculty & Teacher Management</h3>
+    <p class="text-muted small mb-0">Authorized educators permitted to create sessions and analyze classroom metrics.</p>
+  </div>
+  <button class="btn btn-cyan btn-sm" data-bs-toggle="modal" data-bs-target="#addTeacherModal">
+    <i class="fa-solid fa-plus me-1"></i> Register New Teacher
+  </button>
+</div>
+
+<div class="dash-card">
+  <div class="table-responsive">
+    <table class="table-custom">
+      <thead>
+        <tr>
+          <th>Full Name</th>
+          <th>Username</th>
+          <th>Email Address</th>
+          <th>Department</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Registered On</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in teachers %}
+          <tr>
+            <td class="fw-semibold text-white">
+              <i class="fa-solid fa-chalkboard-user text-info me-2"></i>{{ t.full_name }}
+            </td>
+            <td><code class="text-info">{{ t.username }}</code></td>
+            <td class="text-muted">{{ t.email }}</td>
+            <td>{{ t.department }}</td>
+            <td><span class="badge bg-primary">{{ t.role|upper }}</span></td>
+            <td>
+              <span class="badge-custom badge-present">
+                <i class="fa-solid fa-check"></i> Active
+              </span>
+            </td>
+            <td class="text-dim small">{{ t.created_at[:10] if t.created_at else '-' }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">No teachers registered yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Register Teacher -->
+<div class="modal fade" id="addTeacherModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <div class="modal-header modal-header-custom">
+        <h5 class="modal-title fw-bold text-white">Register Faculty Member</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.manage_teachers') }}">
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small text-muted">Full Name</label>
+            <input type="text" name="full_name" class="form-control form-control-custom" placeholder="e.g. Prof. David Chen" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small text-muted">Department</label>
+            <input type="text" name="department" class="form-control form-control-custom" placeholder="e.g. Computer Science & Engineering" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small text-muted">Username</label>
+            <input type="text" name="username" class="form-control form-control-custom" placeholder="e.g. dchen" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small text-muted">Email Address</label>
+            <input type="email" name="email" class="form-control form-control-custom" placeholder="e.g. dchen@campus.edu" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small text-muted">Initial Password</label>
+            <input type="password" name="password" class="form-control form-control-custom" placeholder="••••••••" required>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-cyan">Register Teacher</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

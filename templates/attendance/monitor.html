@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Monitoring - Session #{{ session.id }}{% endblock %}
+
+{% block content %}
+<!-- Session Header -->
+<div class="dash-card mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge bg-secondary">{{ session.course_code }}</span>
+        <h4 class="fw-bold text-white mb-0">{{ session.title }}</h4>
+        <span class="badge {% if session.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">
+          {{ session.status|upper }}
+        </span>
+      </div>
+      <div class="text-dim small">
+        <i class="fa-solid fa-school me-1"></i> {{ session.classroom_name }} &nbsp;|&nbsp;
+        <i class="fa-solid fa-clock me-1"></i> Started: {{ session.start_time }} &nbsp;|&nbsp;
+        <i class="fa-solid fa-shield-check me-1 text-success"></i> Sustained Presence Logic: 3.0s minimum threshold
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('attendance.live', session_id=session.id) }}" class="btn btn-cyan btn-sm">
+        <i class="fa-solid fa-camera me-1"></i> Fullscreen Live Feed
+      </a>
+      {% if session.status == 'active' %}
+        <form method="POST" action="{{ url_for('sessions.complete', session_id=session.id) }}" onsubmit="return confirm('Conclude this session and generate AI teaching suggestions?');">
+          <button type="submit" class="btn btn-outline-danger btn-sm">
+            <i class="fa-solid fa-flag-checkered me-1"></i> Conclude Session
+          </button>
+        </form>
+      {% endif %}
+      <div class="dropdown">
+        <button class="btn btn-outline-custom btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+          <i class="fa-solid fa-download me-1"></i> Export Roster
+        </button>
+        <ul class="dropdown-menu dropdown-menu-dark">
+          <li><a class="dropdown-item" href="{{ url_for('reports.export_csv', session_id=session.id) }}"><i class="fa-solid fa-file-csv me-2 text-info"></i> CSV Format</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('reports.export_excel', session_id=session.id) }}"><i class="fa-solid fa-file-excel me-2 text-success"></i> Excel Spreadsheet</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('reports.export_pdf', session_id=session.id) }}"><i class="fa-solid fa-file-pdf me-2 text-danger"></i> Official PDF Report</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Metrics Quick Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="dash-card py-3">
+      <span class="text-muted small">Total Present</span>
+      <div class="fs-3 fw-bold text-success">{{ session.total_present }} / {{ session.total_students_enrolled }}</div>
+      <div class="text-dim small">{{ session.attendance_rate }}% Present</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="dash-card py-3">
+      <span class="text-muted small">Absent Count</span>
+      <div class="fs-3 fw-bold text-danger">{{ session.total_students_enrolled - session.total_present }}</div>
+      <div class="text-dim small">Awaiting detection / verification</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="dash-card py-3">
+      <span class="text-muted small">Avg Multimodal Score</span>
+      <div class="fs-3 fw-bold text-info">{{ session.avg_engagement_score }}</div>
+      <div class="text-dim small">Audio-Visual blended index</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="dash-card py-3">
+      <span class="text-muted small">Verification Strategy</span>
+      <div class="fs-5 fw-bold text-white mt-1">Multi-Frame Sustained</div>
+      <div class="text-dim small">Single-frame false positives blocked</div>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Roster -->
+<div class="dash-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold text-white mb-0">Student Attendance Verification Roster</h5>
+    <span class="text-dim small">Teachers can manually override or correct any status if required</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table-custom">
+      <thead>
+        <tr>
+          <th>Student ID</th>
+          <th>Student Name</th>
+          <th>Status</th>
+          <th>First Detected</th>
+          <th>Last Detected</th>
+          <th>Duration</th>
+          <th>Confidence</th>
+          <th>Verification Mode</th>
+          <th>Teacher Notes</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in attendance_records %}
+          <tr id="row-{{ r.id }}">
+            <td><code class="text-info fw-bold">{{ r.student_code }}</code></td>
+            <td class="fw-semibold text-white">
+              <i class="fa-solid fa-circle-user text-secondary me-2"></i>{{ r.student_name }}
+            </td>
+            <td>
+              {% if r.status == 'Present' %}
+                <span class="badge-custom badge-present"><i class="fa-solid fa-check"></i> Present</span>
+              {% elif r.status == 'Late' %}
+                <span class="badge-custom badge-late"><i class="fa-solid fa-clock"></i> Late</span>
+              {% elif r.status == 'Excused' %}
+                <span class="badge-custom badge-moderate"><i class="fa-solid fa-notes-medical"></i> Excused</span>
+              {% else %}
+                <span class="badge-custom badge-absent"><i class="fa-solid fa-xmark"></i> Absent</span>
+              {% endif %}
+            </td>
+            <td class="text-dim small">{{ r.first_seen_time }}</td>
+            <td class="text-dim small">{{ r.last_seen_time }}</td>
+            <td class="text-dim small">{{ r.duration_seconds }}s</td>
+            <td>
+              {% if r.detection_confidence > 0 %}
+                <span class="small fw-semibold text-white">{{ r.detection_confidence }}%</span>
+              {% else %}
+                <span class="text-dim small">-</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge bg-dark border border-secondary text-info small" style="font-size: 0.72rem;">
+                {{ r.verification_method }}
+              </span>
+            </td>
+            <td class="text-dim small text-truncate" style="max-width: 140px;">
+              {{ r.teacher_notes or '-' }}
+            </td>
+            <td>
+              <button class="btn btn-sm btn-outline-custom" onclick="openOverrideModal({{ r.id }}, '{{ r.student_name }}', '{{ r.status }}', '{{ r.teacher_notes or '' }}')">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="10" class="text-center text-muted py-5">No attendance records generated yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Manual Status Override -->
+<div class="modal fade" id="overrideModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <div class="modal-header modal-header-custom">
+        <h5 class="modal-title fw-bold text-white">Manual Attendance Override</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="text-muted small">Update student verification status with educator override justification.</p>
+        <input type="hidden" id="overrideRecordId">
+        <div class="mb-3">
+          <label class="form-label small text-muted">Student</label>
+          <input type="text" id="overrideStudentName" class="form-control form-control-custom" readonly>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-muted">Correct Status</label>
+          <select id="overrideStatus" class="form-select form-control-custom">
+            <option value="Present">Present</option>
+            <option value="Late">Late</option>
+            <option value="Absent">Absent</option>
+            <option value="Excused">Excused</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-muted">Teacher Note / Justification</label>
+          <input type="text" id="overrideNotes" class="form-control form-control-custom" placeholder="e.g. In-person verbal confirmation">
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-custom">
+        <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-cyan" onclick="saveOverride()">Save Override</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const overrideModal = new bootstrap.Modal(document.getElementById('overrideModal'));
+
+  function openOverrideModal(recordId, name, status, notes) {
+    document.getElementById('overrideRecordId').value = recordId;
+    document.getElementById('overrideStudentName').value = name;
+    document.getElementById('overrideStatus').value = status;
+    document.getElementById('overrideNotes').value = notes;
+    overrideModal.show();
+  }
+
+  function saveOverride() {
+    const recordId = document.getElementById('overrideRecordId').value;
+    const status = document.getElementById('overrideStatus').value;
+    const notes = document.getElementById('overrideNotes').value;
+
+    fetch("{{ url_for('attendance.manual_override') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ record_id: recordId, status: status, notes: notes })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        location.reload();
+      } else {
+        alert("Error updating status: " + data.message);
+      }
+    })
+    .catch(err => alert("Network error: " + err));
+  }
+</script>
+{% endblock %}
