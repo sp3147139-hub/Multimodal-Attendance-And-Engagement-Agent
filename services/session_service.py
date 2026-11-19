@@ -59,12 +59,15 @@ class SessionService:
             )
             db.add(session)
             db.commit()
-
-            # Initialize roster records as Absent
-            self.attendance_service.initialize_session_roster(session.id)
-            return session.to_dict(), "Session started successfully"
+            db.refresh(session)
+            session_id = session.id
+            result = session.to_dict()
         finally:
             db.close()
+
+        # Initialize roster records as Absent
+        self.attendance_service.initialize_session_roster(session_id)
+        return result, "Session started successfully"
 
     def complete_session(self, session_id):
         db = SessionLocal()

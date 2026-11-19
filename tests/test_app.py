@@ -63,6 +63,18 @@ class TestMultimodalAttendanceAgent(unittest.TestCase):
         self.assertEqual(login_res.status_code, 200)
         self.assertIn(b"Instructional Analytics Dashboard", login_res.data)
 
+        # Test creating a session without DetachedInstanceError
+        new_sess_res = self.client.post("/sessions/new", data={
+            "title": "Unit Test Live Session",
+            "course_code": "CS-999",
+            "classroom_id": 1,
+            "video_source": "webcam",
+            "audio_source": "microphone",
+            "notes": "Testing session creation"
+        }, follow_redirects=True)
+        self.assertEqual(new_sess_res.status_code, 200)
+        self.assertIn(b"Unit Test Live Session", new_sess_res.data)
+
     def test_03_computer_vision_face_detection(self):
         """Tests OpenCV face detection and landmark approximation."""
         detector = FaceDetector()
