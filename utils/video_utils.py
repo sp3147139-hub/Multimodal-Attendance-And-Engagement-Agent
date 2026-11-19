@@ -20,14 +20,14 @@ class VideoStreamProcessor:
         """Draws professional SaaS cyber-styled bounding boxes, IDs, and engagement badges."""
         h, w = frame.shape[:2]
         
-        # Draw session header bar
+        # Session header bar
         cv2.rectangle(frame, (0, 0), (w, 42), (15, 23, 42), -1)
         cv2.putText(
             frame,
             f"LIVE AI MONITOR | Active Faces: {len(tracks)} | Mode: Sustained Presence",
             (15, 26),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.65,
+            0.62,
             (56, 189, 248),
             2,
             cv2.LINE_AA
@@ -41,13 +41,12 @@ class VideoStreamProcessor:
             det_match = next((d for d in detections if d["center"] == trk.centroid), None)
             pose = self.pose_estimator.estimate_pose(det_match) if det_match else {"yaw": 0, "pitch": 0, "orientation_label": "Forward (Attentive)"}
             
-            # Box color: Cyan for sustained present, Amber for newly detected / sustaining
-            color = (34, 197, 94) if trk.is_sustained_present else (59, 130, 246)
+            # Box color: Emerald green for sustained present, bright Cyan for tracking
+            color = (34, 197, 94) if trk.is_sustained_present else (56, 189, 248)
             cv2.rectangle(frame, (bx, by), (bx + bw, by + bh), color, 2)
             
-            # Draw corner accents
+            # Corner accents
             line_len = int(min(bw, bh) * 0.25)
-            # Top-left
             cv2.line(frame, (bx, by), (bx + line_len, by), (255, 255, 255), 2)
             cv2.line(frame, (bx, by), (bx, by + line_len), (255, 255, 255), 2)
             
@@ -65,12 +64,12 @@ class VideoStreamProcessor:
                 (bx + 4, max(12, by - 6)),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.45,
-                (255, 255, 255),
+                (15, 23, 42) if trk.is_sustained_present else (255, 255, 255),
                 1,
                 cv2.LINE_AA
             )
 
-            # Draw orientation under box
+            # Orientation label under box
             orient_text = f"Pose: {pose['orientation_label']}"
             cv2.putText(
                 frame,
@@ -86,17 +85,17 @@ class VideoStreamProcessor:
         return frame
 
     def generate_simulated_frame(self, t):
-        """Generates a synthetic high-tech classroom camera frame with moving student avatars."""
+        """Generates a high-framerate synthetic classroom stream with moving avatar participants."""
         w, h = 640, 480
-        frame = np.full((h, w, 3), (24, 30, 42), dtype=np.uint8)
+        frame = np.full((h, w, 3), (20, 26, 38), dtype=np.uint8)
 
         # Draw grid backdrop
         for y in range(0, h, 40):
-            cv2.line(frame, (0, y), (w, y), (35, 42, 58), 1)
+            cv2.line(frame, (0, y), (w, y), (30, 38, 52), 1)
         for x in range(0, w, 40):
-            cv2.line(frame, (x, 0), (x, h), (35, 42, 58), 1)
+            cv2.line(frame, (x, 0), (x, h), (30, 38, 52), 1)
 
-        # Simulated students (3 desks)
+        # 3 Simulated Desks / Students
         student_configs = [
             {"base_x": 120, "base_y": 180, "name": "Student A (Sustained)"},
             {"base_x": 320, "base_y": 200, "name": "Student B (Attentive)"},
@@ -105,16 +104,16 @@ class VideoStreamProcessor:
 
         detections = []
         for i, cfg in enumerate(student_configs):
-            # Add micro movement
-            offset_x = int(math.sin(t * 1.5 + i) * 6)
-            offset_y = int(math.cos(t * 1.2 + i) * 4)
+            # Smooth sine motion
+            offset_x = int(math.sin(t * 1.8 + i * 1.5) * 8)
+            offset_y = int(math.cos(t * 1.4 + i) * 5)
             cx = cfg["base_x"] + offset_x
             cy = cfg["base_y"] + offset_y
             size = 80
 
             # Draw avatar head
-            cv2.circle(frame, (cx, cy), size // 2, (70, 85, 110), -1)
-            cv2.circle(frame, (cx, cy), size // 2, (100, 120, 150), 2)
+            cv2.circle(frame, (cx, cy), size // 2, (60, 75, 100), -1)
+            cv2.circle(frame, (cx, cy), size // 2, (90, 110, 140), 2)
             # Eyes
             cv2.circle(frame, (cx - 15, cy - 8), 4, (200, 220, 255), -1)
             cv2.circle(frame, (cx + 15, cy - 8), 4, (200, 220, 255), -1)
@@ -132,45 +131,81 @@ class VideoStreamProcessor:
         annotated = self.draw_annotations(frame, active_tracks, detections, t)
         return annotated
 
+def open_optimized_camera():
+    """Attempts to open physical webcam with optimal hardware settings on Windows."""
+    # Try DirectShow for low-latency Windows capture
+    cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+    if not cap.isOpened():
+        cap = cv2.VideoCapture(0)
+
+    if cap.isOpened():
+        # Set MJPEG codec for hardware-accelerated 30+ FPS stream
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        cap.set(cv2.CAP_PROP_FPS, 30)
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # Drop lagged buffer frames
+        return cap
+    return None
+
 def generate_live_stream(session_id=None):
     """
-    Yields multipart JPEG frames for the Flask video streaming route.
-    Attempts physical camera first; gracefully switches to high-fidelity simulated camera feed.
+    High-throughput live camera MJPEG generator (target: 30 FPS smooth).
+    Uses frame-interleaved detection and dynamic frame timing.
     """
     processor = VideoStreamProcessor(session_id=session_id)
-    cap = cv2.VideoCapture(0)
-    has_real_cam = cap.isOpened()
+    cap = open_optimized_camera()
+    has_real_cam = cap is not None and cap.isOpened()
     
     start_time = time.time()
+    frame_idx = 0
+    cached_detections = []
+    cached_tracks = []
+    
+    target_fps = 30.0
+    frame_interval = 1.0 / target_fps
+
     try:
         while True:
-            current_time = time.time() - start_time
+            loop_start = time.time()
+            current_time = loop_start - start_time
+
             if has_real_cam:
                 ret, frame = cap.read()
                 if not ret:
                     frame = processor.generate_simulated_frame(current_time)
                 else:
-                    detections = processor.detector.detect_faces(frame)
-                    active_tracks = processor.tracker.update(detections, current_time=time.time())
-                    frame = processor.draw_annotations(frame, active_tracks, detections, time.time())
+                    # Run face detection every 2nd frame for 30+ FPS smooth rendering
+                    if frame_idx % 2 == 0:
+                        cached_detections = processor.detector.detect_faces(frame)
+                        cached_tracks = processor.tracker.update(cached_detections, current_time=loop_start)
+                    
+                    frame = processor.draw_annotations(frame, cached_tracks, cached_detections, loop_start)
             else:
                 frame = processor.generate_simulated_frame(current_time)
 
-            _, jpeg = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            frame_idx += 1
+
+            # High-efficiency JPEG encoding for smooth HTTP streaming
+            _, jpeg = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 72])
             frame_bytes = jpeg.tobytes()
 
             yield (b'--frame\r\n'
                    b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
-            time.sleep(0.04)  # ~25 fps
+
+            # Dynamic sleep to maintain smooth consistent 30 FPS without stutter
+            elapsed = time.time() - loop_start
+            sleep_duration = max(0.001, frame_interval - elapsed)
+            time.sleep(sleep_duration)
     finally:
-        if has_real_cam:
+        if has_real_cam and cap is not None:
             cap.release()
 
 def create_demo_classroom_video(output_path, duration_seconds=8):
-    """Generates an MP4 video file demonstrating simulated multi-student classroom."""
+    """Generates an MP4 video file demonstrating simulated multi-student classroom at 30 FPS."""
     processor = VideoStreamProcessor()
     w, h = 640, 480
-    fps = 20
+    fps = 30
     total_frames = int(duration_seconds * fps)
 
     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
