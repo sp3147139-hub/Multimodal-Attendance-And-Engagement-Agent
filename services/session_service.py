@@ -1,7 +1,7 @@
 import os
 import cv2
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from database.db import SessionLocal
 from database.models import ClassroomSession, AttendanceRecord, EngagementLog, AudioLog, TeachingSuggestion, Student
 from ai_engine.face_detection import FaceDetector
@@ -51,7 +51,7 @@ class SessionService:
                 course_code=data["course_code"],
                 classroom_id=data["classroom_id"],
                 teacher_id=teacher_id,
-                start_time=datetime.utcnow(),
+                start_time=datetime.now(timezone.utc),
                 status="active",
                 video_source=data.get("video_source", "webcam"),
                 audio_source=data.get("audio_source", "microphone"),
@@ -74,7 +74,7 @@ class SessionService:
                 return False, "Session not found"
 
             session.status = "completed"
-            session.end_time = datetime.utcnow()
+            session.end_time = datetime.now(timezone.utc)
 
             # Generate AI teaching suggestions upon completion
             engagement_logs = db.query(EngagementLog).filter_by(session_id=session_id).order_by(EngagementLog.timestamp_offset).all()
@@ -264,7 +264,7 @@ class SessionService:
             ).count()
             session.total_present = present_count
             session.status = "completed"
-            session.end_time = datetime.utcnow()
+            session.end_time = datetime.now(timezone.utc)
 
             # Generate teaching suggestions
             engagement_logs = db.query(EngagementLog).filter_by(session_id=session_id).all()

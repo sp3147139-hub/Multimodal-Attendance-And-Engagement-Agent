@@ -1,4 +1,8 @@
-from datetime import datetime
+from datetime import datetime, timezone
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
 from sqlalchemy import (
     Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey
 )
@@ -17,7 +21,7 @@ class User(Base):
     full_name = Column(String(120), nullable=False)
     department = Column(String(100), default="Computer Science & Engineering")
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     # Relationships
     sessions = relationship("ClassroomSession", back_populates="teacher", cascade="all, delete-orphan")
@@ -49,7 +53,7 @@ class Classroom(Base):
     code = Column(String(30), unique=True, index=True, nullable=False)
     capacity = Column(Integer, default=40)
     description = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     # Relationships
     students = relationship("Student", back_populates="classroom")
@@ -80,7 +84,7 @@ class Student(Base):
     face_encoding_json = Column(Text, nullable=True)
     biometric_consent = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     # Relationships
     classroom = relationship("Classroom", back_populates="students")
@@ -110,7 +114,7 @@ class ClassroomSession(Base):
     course_code = Column(String(50), nullable=False)
     classroom_id = Column(Integer, ForeignKey("classrooms.id"), nullable=False)
     teacher_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    start_time = Column(DateTime, default=datetime.utcnow)
+    start_time = Column(DateTime, default=utc_now)
     end_time = Column(DateTime, nullable=True)
     status = Column(String(20), default="active")  # 'active', 'completed', 'scheduled'
     video_source = Column(String(256), nullable=True)
@@ -119,7 +123,7 @@ class ClassroomSession(Base):
     total_students_enrolled = Column(Integer, default=0)
     total_present = Column(Integer, default=0)
     notes = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     # Relationships
     classroom = relationship("Classroom", back_populates="sessions")
@@ -160,14 +164,14 @@ class AttendanceRecord(Base):
     session_id = Column(Integer, ForeignKey("classroom_sessions.id"), nullable=False)
     student_id = Column(Integer, ForeignKey("students.id"), nullable=False)
     status = Column(String(20), default="Present")  # 'Present', 'Late', 'Absent', 'Excused'
-    first_seen_time = Column(DateTime, default=datetime.utcnow)
-    last_seen_time = Column(DateTime, default=datetime.utcnow)
+    first_seen_time = Column(DateTime, default=utc_now)
+    last_seen_time = Column(DateTime, default=utc_now)
     duration_seconds = Column(Float, default=0.0)
     detection_confidence = Column(Float, default=0.0)
     verification_method = Column(String(50), default="face_sustained")  # 'face_sustained', 'manual_confirmation'
     is_manual_override = Column(Boolean, default=False)
     teacher_notes = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     # Relationships
     session = relationship("ClassroomSession", back_populates="attendance_records")
@@ -206,7 +210,7 @@ class EngagementLog(Base):
     avg_pitch = Column(Float, default=0.0)
     movement_index = Column(Float, default=0.0)
     inactivity_ratio = Column(Float, default=0.0)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     session = relationship("ClassroomSession", back_populates="engagement_logs")
 
@@ -239,7 +243,7 @@ class AudioLog(Base):
     speech_duration = Column(Float, default=0.0)
     silence_duration = Column(Float, default=0.0)
     interaction_level = Column(String(30), default="Silent")  # 'Silent', 'Teacher Monologue', 'Active Discussion', 'Group Buzz'
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     session = relationship("ClassroomSession", back_populates="audio_logs")
 
@@ -268,7 +272,7 @@ class TeachingSuggestion(Base):
     actionable_recommendations = Column(Text, default="[]")
     suggested_activities = Column(Text, default="")
     pacing_advice = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     session = relationship("ClassroomSession", back_populates="teaching_suggestions")
 

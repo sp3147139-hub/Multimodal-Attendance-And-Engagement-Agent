@@ -8,7 +8,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 import json
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from database.db import SessionLocal, init_db
 from database.models import User, Classroom, Student, ClassroomSession, AttendanceRecord, EngagementLog, AudioLog, TeachingSuggestion
 
@@ -91,8 +91,8 @@ def seed_database():
     db.commit()
 
     print("[+] Seeding Classroom Sessions with Multimodal Analytics & Attendance...")
-    start_time = datetime.utcnow() - timedelta(hours=2)
-    end_time = datetime.utcnow() - timedelta(hours=1)
+    start_time = datetime.now(timezone.utc) - timedelta(hours=2)
+    end_time = datetime.now(timezone.utc) - timedelta(hours=1)
 
     completed_session = ClassroomSession(
         title="Lecture 4: Deep Neural Architectures & Attention Mechanisms",
@@ -118,7 +118,7 @@ def seed_database():
         course_code="CS-405L",
         classroom_id=cr1.id,
         teacher_id=teacher.id,
-        start_time=datetime.utcnow() - timedelta(minutes=15),
+        start_time=datetime.now(timezone.utc) - timedelta(minutes=15),
         end_time=None,
         status="active",
         video_source="webcam",
@@ -159,8 +159,8 @@ def seed_database():
             session_id=active_session.id,
             student_id=student.id,
             status="Present",
-            first_seen_time=datetime.utcnow() - timedelta(minutes=14),
-            last_seen_time=datetime.utcnow(),
+            first_seen_time=datetime.now(timezone.utc) - timedelta(minutes=14),
+            last_seen_time=datetime.now(timezone.utc),
             duration_seconds=840.0,
             detection_confidence=0.88,
             verification_method="face_sustained" if student.biometric_consent else "manual_confirmation",

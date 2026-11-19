@@ -1,7 +1,7 @@
 import csv
 import io
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from reportlab.lib.pagesizes import letter
@@ -73,7 +73,7 @@ class ReportService:
             ws_att.append([f"Attendance Report: {session.course_code} - {session.title}"])
             ws_att.merge_cells("A1:G1")
             ws_att["A1"].font = title_font
-            ws_att.append([f"Generated at: {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')} | Total Present: {session.total_present}/{session.total_students_enrolled}"])
+            ws_att.append([f"Generated at: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} | Total Present: {session.total_present}/{session.total_students_enrolled}"])
             ws_att.append([])
 
             headers = ["Student ID", "Full Name", "Status", "First Seen", "Last Seen", "Confidence", "Method"]
