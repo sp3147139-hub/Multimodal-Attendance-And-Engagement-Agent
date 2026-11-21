@@ -5,6 +5,13 @@ import numpy as np
 class TrackedParticipant:
     """Represents a continuous participant track across video frames."""
     def __init__(self, track_id, initial_box, initial_time=None):
+        self.warning_count = 0  # Number of attention/object warnings for this participant
+        self.last_warning_time = 0.0  # Timestamp of the most recent warning
+        self.not_attentive_start_time = None  # Timestamp when sustained looking away started
+        self.phone_detected_start_time = None  # Timestamp when sustained phone detection started
+        self.active_warning_text = None  # Current warning reason text to display
+        self.warning_display_until = 0.0  # Keep warning banner visible for at least 3 seconds
+        self.is_removed = False  # Set to True when max warnings reached
         self.track_id = track_id
         self.box = initial_box  # (x, y, w, h)
         self.centroid = (initial_box[0] + initial_box[2] // 2, initial_box[1] + initial_box[3] // 2)
@@ -74,7 +81,7 @@ class ParticipantTracker:
         """
         Updates tracks with detections from the current frame.
         detections: list of dicts with 'box' and 'center'.
-        Returns list of active TrackedParticipant objects.
+        Returns list of active TrackedParticipant objects (including removed ones that haven't expired).
         """
         now = current_time if current_time is not None else time.time()
         

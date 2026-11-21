@@ -171,6 +171,7 @@ class AttendanceRecord(Base):
     verification_method = Column(String(50), default="face_sustained")  # 'face_sustained', 'manual_confirmation'
     is_manual_override = Column(Boolean, default=False)
     teacher_notes = Column(Text, default="")
+    warning_count = Column(Integer, default=0)
     created_at = Column(DateTime, default=utc_now)
 
     # Relationships
@@ -191,6 +192,7 @@ class AttendanceRecord(Base):
             "detection_confidence": round(self.detection_confidence * 100, 1),
             "verification_method": self.verification_method,
             "is_manual_override": self.is_manual_override,
+            "warning_count": self.warning_count if self.warning_count is not None else 0,
             "teacher_notes": self.teacher_notes
         }
 

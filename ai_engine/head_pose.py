@@ -30,24 +30,25 @@ class HeadPoseEstimator:
         pitch = 0.0
         roll = 0.0
 
+        # Check profile flag from detector
+        is_profile = face_detection.get("profile", False)
+        if is_profile:
+            yaw = 38.0
+
         if len(eyes) == 2:
             left_eye, right_eye = eyes[0], eyes[1]
-            # Roll is angle of line connecting eyes
             dx = right_eye[0] - left_eye[0]
             dy = right_eye[1] - left_eye[1]
             roll = math.degrees(math.atan2(dy, dx)) if dx != 0 else 0.0
 
-            # Yaw approximation: eye midpoint offset from face horizontal center
             eyes_mid_x = (left_eye[0] + right_eye[0]) / 2.0
             x_offset = (eyes_mid_x - cx) / (w * 0.5)
             yaw = float(np.clip(x_offset * 45.0, -60.0, 60.0))
 
-            # Pitch approximation: eye height relative to upper boundary
             eyes_mid_y = (left_eye[1] + right_eye[1]) / 2.0
             y_offset = (eyes_mid_y - (y + h * 0.35)) / (h * 0.35)
             pitch = float(np.clip(y_offset * -40.0, -50.0, 50.0))
         elif len(eyes) == 1:
-            # Single eye visible suggests significant yaw turn
             eye_x = eyes[0][0]
             if eye_x < cx:
                 yaw = -35.0  # Turn left
@@ -55,15 +56,17 @@ class HeadPoseEstimator:
                 yaw = 35.0   # Turn right
             pitch = 0.0
         else:
-            # Fallback based on face box aspect ratio (w/h)
             aspect = w / float(h)
             if aspect < 0.72:
-                pitch = -25.0  # Elongated perspective often downward tilt
+                pitch = -25.0
             elif aspect > 0.95:
-                yaw = 20.0     # Flattened projection often sideways angle
+                yaw = 25.0
 
-        # Determine approximate attention orientation category
-        if abs(yaw) < 18.0 and abs(pitch) < 18.0:
+        # Determine attention status
+        # Looking away if turned sideways or downward
+        if is_profile or abs(yaw) >= 22.0 or abs(pitch) >= 22.0:
+            orientation_label = "Not Attentive"
+        elif abs(yaw) < 18.0 and abs(pitch) < 18.0:
             orientation_label = "Forward (Attentive)"
         elif pitch < -18.0:
             orientation_label = "Downward (Desk/Notes)"

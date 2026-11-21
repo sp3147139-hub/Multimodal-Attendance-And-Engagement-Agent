@@ -74,7 +74,7 @@
       </div>
 
       <div class="text-muted small fw-semibold mb-2">Cohort Attendance Status:</div>
-      <div style="max-height: 420px; overflow-y: auto;" class="pe-1">
+      <div id="roster-list-container" style="max-height: 420px; overflow-y: auto;" class="pe-1">
         {% for r in attendance_records %}
           <div class="d-flex justify-content-between align-items-center p-2.5 mb-2 rounded-3" style="background: rgba(17, 24, 39, 0.8); border: 1px solid var(--border-card);">
             <div class="d-flex align-items-center gap-2">
@@ -86,7 +86,10 @@
                 <code class="text-dim" style="font-size: 0.7rem;">{{ r.student_code }}</code>
               </div>
             </div>
-            <div>
+            <div class="d-flex align-items-center gap-1">
+              {% if r.warning_count and r.warning_count > 0 %}
+                <span class="badge bg-danger text-white" style="font-size: 0.68rem;" title="{{ r.warning_count }} warning(s)">⚠️ {{ r.warning_count }}/3</span>
+              {% endif %}
               {% if r.status == 'Present' %}
                 <span class="badge-custom badge-present small"><i class="fa-solid fa-check"></i> Present</span>
               {% elif r.status == 'Late' %}
@@ -98,6 +101,57 @@
           </div>
         {% endfor %}
       </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Live AJAX sync for sidebar attendance list & warning badges every 3 seconds
+setInterval(async function() {
+  try {
+    const res = await fetch("{{ url_for('attendance.api_records', session_id=session.id) }}");
+    if (!res.ok) return;
+    const records = await res.json();
+    const container = document.getElementById("roster-list-container");
+    if (!container || !records) return;
+
+    let html = "";
+    for (const r of records) {
+      let badgeHtml = "";
+      if (r.warning_count && r.warning_count > 0) {
+        badgeHtml += `<span class="badge bg-danger text-white" style="font-size: 0.68rem;" title="${r.warning_count} warning(s)">⚠️ ${r.warning_count}/3</span>`;
+      }
+      if (r.status === 'Present') {
+        badgeHtml += `<span class="badge-custom badge-present small"><i class="fa-solid fa-check"></i> Present</span>`;
+      } else if (r.status === 'Late') {
+        badgeHtml += `<span class="badge-custom badge-late small"><i class="fa-solid fa-clock"></i> Late</span>`;
+      } else {
+        badgeHtml += `<span class="badge-custom badge-absent small"><i class="fa-solid fa-xmark"></i> Absent</span>`;
+      }
+
+      html += `
+        <div class="d-flex justify-content-between align-items-center p-2.5 mb-2 rounded-3" style="background: rgba(17, 24, 39, 0.8); border: 1px solid var(--border-card);">
+          <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle bg-dark border border-secondary text-info d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 0.75rem;">
+              ${(r.student_name || 'U').charAt(0)}
+            </div>
+            <div>
+              <div class="fw-semibold text-white small">${r.student_name || 'Unknown'}</div>
+              <code class="text-dim" style="font-size: 0.7rem;">${r.student_code || ''}</code>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-1">
+            ${badgeHtml}
+          </div>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  } catch(e) {
+    // Silent fail if network drops
+  }
+}, 3000);
+</script>
     </div>
   </div>
 </div>

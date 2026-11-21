@@ -18,6 +18,54 @@ class AttendanceService:
         finally:
             db.close()
 
+    def increment_warning(self, session_id, student_id):
+        """Increment warning_count for a student in a session.
+        Returns True on success, False if the record does not exist.
+        """
+        db = SessionLocal()
+        try:
+            record = db.query(AttendanceRecord).filter_by(session_id=session_id, student_id=student_id).first()
+            if not record:
+                return False
+            # Ensure warning_count column exists (default 0)
+            record.warning_count = (record.warning_count or 0) + 1
+            db.commit()
+            return True
+        finally:
+            db.close()
+
+    def remove_student(self, session_id, student_id):
+        """Mark a student as absent after exceeding max warnings.
+        Also sets a teacher note indicating auto‑removal and updates session total_present.
+        """
+        db = SessionLocal()
+        try:
+            record = db.query(AttendanceRecord).filter_by(session_id=session_id, student_id=student_id).first()
+            if not record:
+                return False
+            record.status = "Absent"
+            record.is_manual_override = True
+            note = "Auto‑removed: Exceeded 3 warnings (Not Attentive / Prohibited Object)"
+            if record.teacher_notes:
+                if note not in record.teacher_notes:
+                    record.teacher_notes = f"{record.teacher_notes} | {note}"
+            else:
+                record.teacher_notes = note
+
+            # Update session total present count
+            session = db.query(ClassroomSession).filter_by(id=session_id).first()
+            if session:
+                present_count = db.query(AttendanceRecord).filter(
+                    AttendanceRecord.session_id == session.id,
+                    AttendanceRecord.status.in_(["Present", "Late"])
+                ).count()
+                session.total_present = present_count
+
+            db.commit()
+            return True
+        finally:
+            db.close()
+
     def update_attendance_status(self, record_id, new_status, notes=None):
         """Allows teachers to manually correct attendance status."""
         db = SessionLocal()
