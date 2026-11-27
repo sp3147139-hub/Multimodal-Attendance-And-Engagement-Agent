@@ -85,6 +85,9 @@ The **Multimodal Attendance & Engagement Agent** resolves both challenges:
 | **7. Teacher Dashboard** | 6 Overview KPI cards, attendance donut charts, engagement timeline line charts, quick actions. |
 | **8. Admin Dashboard** | Roster management, student enrollment with consent checkbox, teacher administration, smart classroom configuration. |
 | **9. Reports & Exports** | One-click downloads for CSV, styled multi-sheet Excel workbooks (`.xlsx`), and executive PDF reports (`.pdf`). |
+| **10. Student Portal & Audio Registration** | Dedicated student portal (`/students/portal`) showing attendance records, warning counters, and voice-assisted registration (`/auth/register`). |
+| **11. Inattention & Phone Warning System** | Real-time gaze/look-away detection and object inference with visual warnings (`⚠️ Warning X/3`); automatic student removal and marking Absent after 3 warnings. |
+| **12. Streamlit Dashboard (Activity 6.2)** | Dedicated executive and analytics dashboard with interactive data exploration, acoustic dynamics, and CV tester (`streamlit run streamlit_app.py`). |
 
 ---
 
@@ -96,6 +99,8 @@ Multimodal-Attendance-Agent/
 ├── app.py                      # Flask Application factory & routing setup
 ├── config.py                   # Central configuration & environment loaders
 ├── run.py                      # Server bootstrap & automatic database seed
+├── streamlit_app.py            # Streamlit Dashboard (Activity 6.2)
+├── dashboard.py                # Streamlit entrypoint alias
 ├── requirements.txt            # Python dependencies
 ├── .env.example                # Environment variables template
 ├── .env                        # Local configuration
@@ -147,6 +152,8 @@ Multimodal-Attendance-Agent/
 ├── templates/
 │   ├── base.html               # Master layout with responsive sidebar
 │   ├── login.html              # Dark cyber login with demo credential quick-fill
+│   ├── register.html           # Student registration with speech guidance audio
+│   ├── student_portal.html     # Dedicated student attendance history & warning ledger
 │   ├── admin/
 │   │   ├── dashboard.html      # Institutional admin overview
 │   │   ├── teachers.html       # Teacher management modal & directory
@@ -237,12 +244,13 @@ It features executive KPI cards, session attendance exploration with CSV export,
 
 ## 7. Demo Accounts & Credentials
 
-The application includes two pre-configured role-based user accounts:
+The application includes pre-configured role-based demo accounts:
 
-| Role | Username / Email | Password | Primary Capabilities |
+| Role | Username / Identifier | Password | Primary Capabilities |
 | :--- | :--- | :--- | :--- |
 | **Administrator** | `admin` *(or `admin@multimodal.ai`)* | `Admin@123` | Manage faculty, enroll students, configure smart classrooms, institutional audit. |
 | **Teacher** | `teacher` *(or `teacher@multimodal.ai`)* | `Teacher@123` | Start live sessions, monitor webcam, view multimodal engagement, download reports, AI advice. |
+| **Student** | `STU-001` *(or `alex.turner@student.edu`)* | `Student@123` | Self-service student portal, live session attendance history, warning counters, and voice registration. |
 
 *(The login page features 1-click credential quick-fill buttons for instant access).*
 
