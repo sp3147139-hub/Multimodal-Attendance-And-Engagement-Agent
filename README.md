@@ -220,6 +220,19 @@ The database initializes and seeds automatically. Open your browser and navigate
 http://127.0.0.1:5000
 ```
 
+### Step 5: Launch Optional Streamlit Dashboard (Activity 6.2)
+To launch the optional Streamlit interactive analytical dashboard:
+```powershell
+streamlit run streamlit_app.py
+```
+*(Or alternatively: `streamlit run dashboard.py`)*
+
+The Streamlit dashboard will open at:
+```
+http://localhost:8501
+```
+It features executive KPI cards, session attendance exploration with CSV export, multimodal engagement fusion timelines, acoustic dynamics envelopes, AI pedagogical suggestion generation, and a computer vision attention tester.
+
 ---
 
 ## 7. Demo Accounts & Credentials

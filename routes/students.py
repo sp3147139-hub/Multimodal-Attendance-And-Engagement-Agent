@@ -32,13 +32,19 @@ def student_portal():
         records_data = []
         for r in records:
             sess = r.session
+            conf_val = r.detection_confidence or 0.0
+            if conf_val <= 1.0:
+                conf_pct = round(conf_val * 100, 1)
+            else:
+                conf_pct = round(conf_val, 1)
             records_data.append({
-                "session_title": sess.title if sess else "Class Session",
-                "course_code": sess.course_code if sess else "CS",
-                "date": sess.start_time.strftime("%b %d, %Y") if sess and sess.start_time else "-",
+                "session_id": r.session_id,
+                "session_title": (sess.title if sess and sess.title else f"Classroom Session #{r.session_id}"),
+                "course_code": (sess.course_code if sess and sess.course_code else "CS-999"),
+                "date": sess.start_time.strftime("%b %d, %Y") if (sess and sess.start_time) else (r.created_at.strftime("%b %d, %Y") if r.created_at else "-"),
                 "status": r.status,
-                "duration_min": round(r.duration_seconds / 60, 1),
-                "confidence": round(r.detection_confidence, 1),
+                "duration_min": round((r.duration_seconds or 0.0) / 60, 1),
+                "confidence": conf_pct,
                 "warning_count": r.warning_count or 0,
                 "notes": r.teacher_notes or "Regular attendance"
             })

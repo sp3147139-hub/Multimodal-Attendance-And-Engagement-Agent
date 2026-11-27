@@ -406,29 +406,36 @@ code {
   color: var(--text-primary);
   border-collapse: separate;
   border-spacing: 0;
+  --bs-table-bg: transparent !important;
+  --bs-table-accent-bg: transparent !important;
+  --bs-table-striped-bg: transparent !important;
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.035) !important;
+  background-color: transparent !important;
 }
 
 .table-custom th {
-  background: rgba(11, 15, 25, 0.85);
-  color: var(--text-muted);
+  background: rgba(11, 15, 25, 0.9) !important;
+  color: var(--text-muted) !important;
   font-size: 0.76rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   padding: 1rem 1.15rem;
-  border-bottom: 1px solid var(--border-card);
+  border-bottom: 1px solid var(--border-card) !important;
 }
 
 .table-custom td {
   padding: 1.05rem 1.15rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
   font-size: 0.92rem;
   vertical-align: middle;
+  background-color: transparent !important;
+  color: var(--text-primary) !important;
   transition: background-color 0.15s ease;
 }
 
 .table-custom tbody tr:hover td {
-  background: rgba(255, 255, 255, 0.035);
+  background-color: rgba(255, 255, 255, 0.035) !important;
 }
 
 /* ==========================================================================

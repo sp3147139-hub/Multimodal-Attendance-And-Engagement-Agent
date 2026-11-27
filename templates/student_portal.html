@@ -100,7 +100,7 @@
   </div>
 
   <div class="table-responsive">
-    <table class="table table-custom align-middle mb-0">
+    <table class="table-custom align-middle mb-0">
       <thead>
         <tr>
           <th>Session</th>
@@ -118,7 +118,8 @@
           {% for r in records %}
             <tr>
               <td>
-                <span class="fw-semibold text-white">{{ r.session_title }}</span>
+                <div class="fw-semibold text-white">{{ r.session_title }}</div>
+                <div class="text-dim small font-monospace" style="font-size: 0.72rem;">Session #{{ r.session_id }}</div>
               </td>
               <td>
                 <span class="badge bg-secondary font-monospace">{{ r.course_code }}</span>
