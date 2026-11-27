@@ -1,14 +1,63 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
-from routes.auth import login_required
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session
+from routes.auth import login_required, student_required, teacher_required
 from services.student_service import StudentService
 from utils.file_utils import save_uploaded_file, allowed_file
+from database.db import SessionLocal
+from database.models import Student, AttendanceRecord, ClassroomSession
 from config import Config
 
 students_bp = Blueprint("students", __name__, url_prefix="/students")
 student_service = StudentService()
 
+@students_bp.route("/portal")
+@student_required
+def student_portal():
+    student_id = session.get("user_id")
+    db = SessionLocal()
+    try:
+        student = db.query(Student).filter_by(id=student_id).first()
+        if not student:
+            flash("Student profile not found.", "danger")
+            return redirect(url_for("auth.logout"))
+
+        # Fetch all attendance records for this student
+        records = db.query(AttendanceRecord).filter_by(student_id=student.id).order_by(AttendanceRecord.created_at.desc()).all()
+        
+        total_sessions = len(records)
+        present_count = sum(1 for r in records if r.status in ["Present", "Late"])
+        absent_count = sum(1 for r in records if r.status == "Absent")
+        total_warnings = sum(r.warning_count or 0 for r in records)
+        att_rate = round((present_count / max(1, total_sessions)) * 100, 1) if total_sessions > 0 else 100.0
+
+        records_data = []
+        for r in records:
+            sess = r.session
+            records_data.append({
+                "session_title": sess.title if sess else "Class Session",
+                "course_code": sess.course_code if sess else "CS",
+                "date": sess.start_time.strftime("%b %d, %Y") if sess and sess.start_time else "-",
+                "status": r.status,
+                "duration_min": round(r.duration_seconds / 60, 1),
+                "confidence": round(r.detection_confidence, 1),
+                "warning_count": r.warning_count or 0,
+                "notes": r.teacher_notes or "Regular attendance"
+            })
+
+        return render_template(
+            "student_portal.html",
+            student=student.to_dict(),
+            total_sessions=total_sessions,
+            present_count=present_count,
+            absent_count=absent_count,
+            total_warnings=total_warnings,
+            attendance_rate=att_rate,
+            records=records_data
+        )
+    finally:
+        db.close()
+
 @students_bp.route("/")
-@login_required
+@teacher_required
 def index():
     classroom_id = request.args.get("classroom_id", type=int)
     search = request.args.get("search", "").strip()

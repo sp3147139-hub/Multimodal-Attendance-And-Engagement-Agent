@@ -86,6 +86,7 @@ def seed_database():
             biometric_consent=consent,
             is_active=True
         )
+        student.set_password("Student@123")
         db.add(student)
         enrolled_students.append(student)
     db.commit()

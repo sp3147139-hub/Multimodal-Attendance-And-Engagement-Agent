@@ -50,27 +50,34 @@
         </a>
       {% endif %}
 
-      <div class="menu-label">Instruction & Live Monitor</div>
-      <a href="{{ url_for('teacher.dashboard') }}" class="nav-link-custom {% if request.endpoint == 'teacher.dashboard' %}active{% endif %}">
-        <i class="fa-solid fa-gauge-high"></i> Teacher Dashboard
-      </a>
-      <a href="{{ url_for('sessions.index') }}" class="nav-link-custom {% if request.endpoint in ['sessions.index', 'sessions.detail'] %}active{% endif %}">
-        <i class="fa-solid fa-laptop-file"></i> Classroom Sessions
-      </a>
-      <a href="{{ url_for('reports.index') }}" class="nav-link-custom {% if request.endpoint == 'reports.index' %}active{% endif %}">
-        <i class="fa-solid fa-file-invoice"></i> Reports & Exports
-      </a>
+      {% if session.get('user_role') in ['admin', 'teacher'] %}
+        <div class="menu-label">Instruction & Live Monitor</div>
+        <a href="{{ url_for('teacher.dashboard') }}" class="nav-link-custom {% if request.endpoint == 'teacher.dashboard' %}active{% endif %}">
+          <i class="fa-solid fa-gauge-high"></i> Teacher Dashboard
+        </a>
+        <a href="{{ url_for('sessions.index') }}" class="nav-link-custom {% if request.endpoint in ['sessions.index', 'sessions.detail'] %}active{% endif %}">
+          <i class="fa-solid fa-laptop-file"></i> Classroom Sessions
+        </a>
+        <a href="{{ url_for('reports.index') }}" class="nav-link-custom {% if request.endpoint == 'reports.index' %}active{% endif %}">
+          <i class="fa-solid fa-file-invoice"></i> Reports & Exports
+        </a>
 
-      <div class="menu-label">AI Analytics Engine</div>
-      <a href="{{ url_for('analytics.engagement_view', session_id=1) }}" class="nav-link-custom {% if request.endpoint == 'analytics.engagement_view' %}active{% endif %}">
-        <i class="fa-solid fa-chart-line"></i> Engagement Trends
-      </a>
-      <a href="{{ url_for('analytics.audio_view', session_id=1) }}" class="nav-link-custom {% if request.endpoint == 'analytics.audio_view' %}active{% endif %}">
-        <i class="fa-solid fa-waveform-lines"></i> Audio Activity
-      </a>
-      <a href="{{ url_for('ai.suggestions_view', session_id=1) }}" class="nav-link-custom {% if request.endpoint == 'ai.suggestions_view' %}active{% endif %}">
-        <i class="fa-solid fa-wand-magic-sparkles"></i> AI Teaching Advice
-      </a>
+        <div class="menu-label">AI Analytics Engine</div>
+        <a href="{{ url_for('analytics.engagement_view', session_id=1) }}" class="nav-link-custom {% if request.endpoint == 'analytics.engagement_view' %}active{% endif %}">
+          <i class="fa-solid fa-chart-line"></i> Engagement Trends
+        </a>
+        <a href="{{ url_for('analytics.audio_view', session_id=1) }}" class="nav-link-custom {% if request.endpoint == 'analytics.audio_view' %}active{% endif %}">
+          <i class="fa-solid fa-waveform-lines"></i> Audio Activity
+        </a>
+        <a href="{{ url_for('ai.suggestions_view', session_id=1) }}" class="nav-link-custom {% if request.endpoint == 'ai.suggestions_view' %}active{% endif %}">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> AI Teaching Advice
+        </a>
+      {% elif session.get('user_role') == 'student' %}
+        <div class="menu-label">Student Area</div>
+        <a href="{{ url_for('students.student_portal') }}" class="nav-link-custom {% if request.endpoint == 'students.student_portal' %}active{% endif %}">
+          <i class="fa-solid fa-user-check"></i> My Attendance Portal
+        </a>
+      {% endif %}
     </div>
 
     <div class="sidebar-footer">

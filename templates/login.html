@@ -375,7 +375,7 @@
         <span class="demo-divider-text">Quick Demo Login</span>
       </div>
 
-      <div class="demo-grid">
+      <div class="demo-grid" style="grid-template-columns: repeat(3, 1fr);">
         <div class="demo-card teacher-pill" onclick="fillCredentials('teacher', 'Teacher@123')">
           <div class="demo-header teacher-color">
             <svg viewBox="0 0 20 20">
@@ -395,6 +395,24 @@
           </div>
           <div class="demo-subtext">admin / Admin@123</div>
         </div>
+
+        <div class="demo-card" style="border-color: rgba(56, 189, 248, 0.35); background: rgba(14, 165, 233, 0.08);" onclick="fillCredentials('STU-001', 'Student@123')">
+          <div class="demo-header" style="color: #38bdf8;">
+            <svg viewBox="0 0 20 20" style="fill: #38bdf8;">
+              <path d="M10 2a1 1 0 00-.707.293l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h4a1 1 0 001-1v-3a1 1 0 011-1h0a1 1 0 011 1v3a1 1 0 001 1h4a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7A1 1 0 0010 2z"/>
+            </svg>
+            <span>Student</span>
+          </div>
+          <div class="demo-subtext">STU-001 / Student@123</div>
+        </div>
+      </div>
+
+      <!-- Link to Student Registration -->
+      <div style="text-align: center; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid rgba(148, 163, 184, 0.12);">
+        <span style="color: #94a3b8; font-size: 0.88rem;">New student here?</span>
+        <a href="{{ url_for('auth.register') }}" style="color: #38bdf8; font-size: 0.88rem; font-weight: 700; text-decoration: none; margin-left: 0.35rem; transition: color 0.15s ease;">
+          Register as Student &rarr;
+        </a>
       </div>
     </div>
 

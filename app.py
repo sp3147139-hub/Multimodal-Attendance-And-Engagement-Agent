@@ -40,7 +40,11 @@ def create_app(config_class=Config):
         if "user_id" in session:
             db = SessionLocal()
             try:
-                current_user = db.query(User).filter_by(id=session["user_id"]).first()
+                if session.get("user_role") == "student":
+                    from database.models import Student
+                    current_user = db.query(Student).filter_by(id=session["user_id"]).first()
+                else:
+                    current_user = db.query(User).filter_by(id=session["user_id"]).first()
             finally:
                 db.close()
         return dict(current_user=current_user)
@@ -50,6 +54,8 @@ def create_app(config_class=Config):
         if "user_id" in session:
             if session.get("user_role") == "admin":
                 return redirect(url_for("admin.dashboard"))
+            elif session.get("user_role") == "student":
+                return redirect(url_for("students.student_portal"))
             return redirect(url_for("teacher.dashboard"))
         return redirect(url_for("auth.login"))
 

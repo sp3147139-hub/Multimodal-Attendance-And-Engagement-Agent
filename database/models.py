@@ -82,6 +82,7 @@ class Student(Base):
     classroom_id = Column(Integer, ForeignKey("classrooms.id"), nullable=True)
     photo_path = Column(String(256), nullable=True)
     face_encoding_json = Column(Text, nullable=True)
+    password_hash = Column(String(256), nullable=True)
     biometric_consent = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=utc_now)
@@ -89,6 +90,14 @@ class Student(Base):
     # Relationships
     classroom = relationship("Classroom", back_populates="students")
     attendance_records = relationship("AttendanceRecord", back_populates="student", cascade="all, delete-orphan")
+
+    def set_password(self, password: str):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        if not self.password_hash:
+            return False
+        return check_password_hash(self.password_hash, password)
 
     def to_dict(self):
         return {
