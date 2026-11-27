@@ -1,11 +1,13 @@
 import cv2
 import time
 import math
+from datetime import datetime
 import numpy as np
 from pathlib import Path
 from ai_engine.face_detection import FaceDetector
 from ai_engine.face_tracking import ParticipantTracker
 from ai_engine.head_pose import HeadPoseEstimator
+from ai_engine.identity_verification import StudentIdentityVerifier
 from services.attendance_service import AttendanceService
 
 class VideoStreamProcessor:
@@ -14,31 +16,43 @@ class VideoStreamProcessor:
         self.detector = FaceDetector()
         self.tracker = ParticipantTracker(sustained_seconds_threshold=2.5)
         self.pose_estimator = HeadPoseEstimator()
+        self.identity_verifier = StudentIdentityVerifier()
         self.attendance_service = AttendanceService() if session_id else None
         self.removed_student_ids = set()  # Persist removed student IDs across tracks
         self.removed_track_ids = set()
 
-        # Fetch enrolled students for this session once, mapping track slot to student
+        # Fetch enrolled students for biometric matching & session verification
         self._enrolled_students = []
         if self.attendance_service and self.session_id:
             try:
                 self._enrolled_students = self.attendance_service.get_session_attendance(self.session_id)
+                self.identity_verifier.load_session_roster(self._enrolled_students)
             except Exception:
                 self._enrolled_students = []
 
-    def _get_student_for_track(self, track_id):
-        """Map track_id (1-indexed) deterministically to an enrolled student in the session."""
+    def _get_student_for_track(self, track_id, face_crop=None):
+        """Identifies student using biometric feature matching if face_crop is available,
+        with deterministic fallback to enrolled roster.
+        """
+        # 1. Attempt biometric face matching if reference profiles are available
+        if face_crop is not None and face_crop.size > 0 and self.identity_verifier.enrolled_signatures:
+            eligible_ids = [s.get("student_id") for s in self._enrolled_students if s.get("student_id") not in self.removed_student_ids]
+            m_id, m_name, m_conf, m_method = self.identity_verifier.verify_face(face_crop, eligible_ids)
+            if m_id:
+                return m_id, m_name, m_conf, m_method
+
         if not self._enrolled_students:
-            return None, None
-        # Always pick first available student who hasn't been removed yet
+            return None, None, 0.5, "unassigned_tracker"
+
+        # 2. Sequential fallback for unassigned enrolled students
         for stud in self._enrolled_students:
             s_id = stud.get("student_id")
             if s_id not in self.removed_student_ids:
-                return s_id, stud.get("student_name")
-        # Fallback to modulo
+                return s_id, stud.get("student_name"), 0.75, "roster_sustained_presence"
+
         idx = (track_id - 1) % len(self._enrolled_students)
         stud = self._enrolled_students[idx]
-        return stud.get("student_id"), stud.get("student_name")
+        return stud.get("student_id"), stud.get("student_name"), 0.70, "roster_sustained_presence"
 
     def draw_annotations(self, frame, tracks, detections, current_time):
         """Draws professional SaaS cyber-styled bounding boxes, IDs, and engagement badges.
@@ -68,9 +82,12 @@ class VideoStreamProcessor:
 
             # Map to student in database if not yet assigned
             if not trk.matched_student_id:
-                s_id, s_name = self._get_student_for_track(tid)
+                face_crop = frame[max(0, by):min(h, by + bh), max(0, bx):min(w, bx + bw)]
+                s_id, s_name, s_conf, s_method = self._get_student_for_track(tid, face_crop)
                 trk.matched_student_id = s_id
                 trk.matched_student_name = s_name
+                trk.verification_confidence = s_conf
+                trk.verification_method = s_method
 
             # Check if this student or track was already removed
             if getattr(trk, "is_removed", False) or tid in self.removed_track_ids or (trk.matched_student_id and trk.matched_student_id in self.removed_student_ids):
@@ -203,6 +220,18 @@ class VideoStreamProcessor:
             label = f"{student_display} | {trk.duration_seconds:.1f}s"
             if trk.is_sustained_present:
                 label += " [PRESENT]"
+                if trk.matched_student_id and self.attendance_service and not getattr(trk, "_recorded_present", False):
+                    try:
+                        first_dt = datetime.fromtimestamp(trk.first_seen_time)
+                        last_dt = datetime.fromtimestamp(current_time)
+                        method = getattr(trk, "verification_method", "biometric_feature_match")
+                        conf = getattr(trk, "verification_confidence", 0.88)
+                        self.attendance_service.mark_sustained_attendance(
+                            self.session_id, trk.matched_student_id, first_dt, last_dt, confidence=conf, method=method
+                        )
+                        trk._recorded_present = True
+                    except Exception:
+                        pass
 
             cv2.rectangle(frame, (bx, max(0, by - 22)), (bx + bw, by), box_color, -1)
             cv2.putText(

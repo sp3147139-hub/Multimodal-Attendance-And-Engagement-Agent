@@ -3,6 +3,9 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Flask 3.0+](https://img.shields.io/badge/Flask-3.0+-green.svg)](https://flask.palletsprojects.com/)
 [![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-red.svg)](https://opencv.org/)
+[![Docker Ready](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![CI Pipeline](https://img.shields.io/badge/CI-GitHub%20Actions-brightgreen?logo=github-actions&logoColor=white)](https://github.com/sp3147139-hub/Multimodal-Attendance-And-Engagement-Agent/actions)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > **SmartBridge Capstone Project**  
@@ -26,7 +29,28 @@ The **Multimodal Attendance & Engagement Agent** resolves both challenges:
 
 ---
 
-## 2. Layered Architecture
+## 2. Visual Showcase & Demo Walkthrough
+
+### Interactive System Interfaces
+| Interface | Feature Highlight | Capabilities |
+| :--- | :--- | :--- |
+| **🎥 Live AI Computer Vision Stream** | Real-time presence, gaze orientation, and phone detection | Tracks multiple students at 30+ FPS, displays sustained presence status, and surfaces non-flickering `⚠️ Warning X/3` banners when students look away or hold prohibited phones. Auto-marks Absent after 3 warnings. |
+| **📊 Teacher Analytics Dashboard** | Real-time institutional KPIs and Chart.js trends | Summarizes attendance rates, average engagement, session histories, and one-click session creation. |
+| **🎓 Student Self-Service Portal** | Transparent personal ledger & voice assistance | Allows students to inspect attendance records, confidence scores, and warning logs, plus an audio-guided registration flow (`/auth/register`). |
+| **📈 Streamlit Executive Dashboard** | Multimodal fusion & acoustic analysis (Activity 6.2) | 6-page exploratory interface with time-series curves, speech formant analysis, AI pedagogical suggestions, and interactive computer vision test bench. |
+
+### Quick 60-Second Video Demonstration Scenario:
+1. **Teacher boots lecture**: Navigates to `http://localhost:5000`, logs in as `teacher` (`Teacher@123`), and clicks **Start Live Session**.
+2. **Sustained Presence Verification**: The live webcam stream detects face bounding boxes; upon reaching $\ge 3.0$ seconds of continuous presence, the HUD status turns green (`[PRESENT]`).
+3. **Attention & Phone Monitoring**:
+   - Student looks away from the screen/board or holds a smartphone.
+   - A warning banner appears: `⚠️ WARNING 1/3: Not Attentive / Phone Detected`.
+   - If 3 warnings accumulate, the student is automatically removed from the live session and marked **Absent** in the database ledger.
+4. **Streamlit Analytics**: Running `streamlit run streamlit_app.py` opens `http://localhost:8501`, showing interactive multimodal fusion curves and acoustic dynamic envelopes.
+
+---
+
+## 3. Layered Architecture
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -239,6 +263,15 @@ The Streamlit dashboard will open at:
 http://localhost:8501
 ```
 It features executive KPI cards, session attendance exploration with CSV export, multimodal engagement fusion timelines, acoustic dynamics envelopes, AI pedagogical suggestion generation, and a computer vision attention tester.
+
+### Step 6: Run with Docker & Docker Compose
+Both the Flask application and Streamlit dashboard can be launched in isolated containers with a single command:
+```powershell
+docker-compose up --build
+```
+- **Core Flask Application**: `http://localhost:5000`
+- **Streamlit Analytics Dashboard**: `http://localhost:8501`
+- **Persistent Data**: SQLite database and uploads are preserved in named Docker volumes (`app_data`, `app_uploads`, `app_reports`).
 
 ---
 

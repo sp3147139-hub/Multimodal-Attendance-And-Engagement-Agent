@@ -31,8 +31,16 @@ wheels/
 .venv
 virtualenv
 
-# Environment variables
+# Environment variables & secrets
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+instance/*.db
+instance/*.sqlite
+instance/*.sqlite3
 
 # Instance folder (database)
 instance/

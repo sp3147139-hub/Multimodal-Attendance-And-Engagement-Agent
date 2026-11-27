@@ -82,35 +82,97 @@ class AudioProcessor:
 
         return rms, zcr
 
+    def compute_spectral_features(self, audio_chunk, sr):
+        """
+        Computes spectral speech-band energy ratio (300Hz - 3400Hz) and spectral centroid
+        using FFT to differentiate real human speech from ambient HVAC, hum, or white noise.
+        """
+        if len(audio_chunk) < 64:
+            return 0.5, 1000.0
+
+        fft_vals = np.abs(np.fft.rfft(audio_chunk))
+        freqs = np.fft.rfftfreq(len(audio_chunk), 1.0 / sr)
+
+        # Speech formant band: 300 Hz to 3400 Hz
+        speech_mask = (freqs >= 300.0) & (freqs <= 3400.0)
+        speech_energy = np.sum(np.square(fft_vals[speech_mask]))
+        total_energy = np.sum(np.square(fft_vals)) + 1e-9
+        speech_band_ratio = float(speech_energy / total_energy)
+
+        # Spectral Centroid (Center of Mass of audio spectrum)
+        spectral_centroid = float(np.sum(freqs * fft_vals) / (np.sum(fft_vals) + 1e-9))
+
+        return round(speech_band_ratio, 3), round(spectral_centroid, 1)
+
+    def compute_modulation_depth(self, audio_chunk, sr):
+        """
+        Computes sub-frame RMS modulation depth to detect natural human syllabic rhythm (2-8 Hz).
+        Continuous fan / AC noise has near-zero modulation; human speech has high modulation depth.
+        """
+        frame_len = int(sr * 0.05)  # 50ms sub-frames
+        if len(audio_chunk) < frame_len * 2:
+            return 0.4  # Neutral default
+
+        sub_rms = []
+        for i in range(0, len(audio_chunk) - frame_len, frame_len):
+            chunk_sub = audio_chunk[i:i + frame_len]
+            sub_rms.append(np.sqrt(np.mean(np.square(chunk_sub))))
+
+        if not sub_rms:
+            return 0.4
+
+        mean_rms = np.mean(sub_rms)
+        std_rms = np.std(sub_rms)
+        mod_depth = float(std_rms / (mean_rms + 1e-6))
+        return round(min(1.0, mod_depth), 3)
+
     def analyze_chunk(self, audio_chunk, sr=None):
         """
         Analyzes a single window of audio (e.g. 1 to 5 seconds).
-        Returns aggregated interaction metrics.
+        Validates audio classification using multi-feature spectral and modulation analysis.
         """
         if sr is None:
             sr = self.sample_rate
 
         rms, zcr = self.compute_frame_features(audio_chunk)
-        
-        # Adaptive VAD threshold
-        is_speech = (rms > 0.015) and (0.02 < zcr < 0.35)
+        speech_ratio, centroid = self.compute_spectral_features(audio_chunk, sr)
+        mod_depth = self.compute_modulation_depth(audio_chunk, sr)
+
+        # Multi-factor Voice Activity Detection (VAD)
+        # Speech requires adequate RMS, speech-band spectral concentration, and natural modulation
+        is_speech = (rms > 0.015) and (0.02 < zcr < 0.38) and (speech_ratio >= 0.25)
         duration = len(audio_chunk) / float(sr) if sr > 0 else 1.0
         speech_sec = duration if is_speech else 0.0
         silence_sec = 0.0 if is_speech else duration
 
-        # Classify interaction level
+        # Validate Interaction Level (rejecting false positives from steady HVAC / noise)
         if rms < 0.008:
             interaction_level = "Silent"
+            confidence = 0.95
+        elif rms > 0.02 and speech_ratio < 0.20 and mod_depth < 0.18:
+            # High energy but flat spectrum and zero syllabic modulation = HVAC / Ambient Noise
+            interaction_level = "Ambient Noise"
+            confidence = 0.88
+        elif rms > 0.055 and mod_depth > 0.40 and zcr > 0.10:
+            interaction_level = "Active Discussion"
+            confidence = 0.85
         elif rms > 0.06:
             interaction_level = "Group Buzz"
-        elif is_speech and zcr > 0.12:
-            interaction_level = "Active Discussion"
+            confidence = 0.82
+        elif is_speech:
+            interaction_level = "Teacher Monologue"
+            confidence = 0.84
         else:
             interaction_level = "Teacher Monologue"
+            confidence = 0.70
 
         return {
             "rms_energy": round(rms, 4),
             "zero_crossing_rate": round(zcr, 4),
+            "speech_band_ratio": speech_ratio,
+            "spectral_centroid": centroid,
+            "modulation_depth": mod_depth,
+            "classification_confidence": confidence,
             "voice_activity": is_speech,
             "speech_duration": round(speech_sec, 2),
             "silence_duration": round(silence_sec, 2),
@@ -126,6 +188,8 @@ class AudioProcessor:
             return 72.0
         elif interaction_level == "Group Buzz":
             return 80.0
+        elif interaction_level == "Ambient Noise":
+            return 40.0
         else:
             # Silent
             return 45.0

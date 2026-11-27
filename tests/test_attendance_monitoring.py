@@ -77,5 +77,35 @@ class TestAttentionWarnings(unittest.TestCase):
         self.assertIn("Auto‑removed", rec.teacher_notes)
         db.close()
 
+    def test_student_identity_verifier(self):
+        """Tests student identity verification via biometric feature matching."""
+        from ai_engine.identity_verification import StudentIdentityVerifier
+        import numpy as np
+
+        verifier = StudentIdentityVerifier(match_threshold=0.50)
+        # Create dummy face crop
+        face_a = np.full((120, 120, 3), 128, dtype=np.uint8)
+        feat_a = verifier.extract_features(face_a)
+        self.assertIsNotNone(feat_a)
+        self.assertIn("hist", feat_a)
+
+        # Self-match similarity must be high
+        sim_self = verifier.compare_faces(feat_a, feat_a)
+        self.assertGreaterEqual(sim_self, 0.90)
+
+    def test_audio_spectral_validation(self):
+        """Tests spectral validation rejecting ambient noise from true speech."""
+        from ai_engine.audio_processing import AudioProcessor
+        import numpy as np
+
+        proc = AudioProcessor(sample_rate=16000)
+        t = np.linspace(0, 1, 16000)
+        # Low-frequency 60Hz hum (HVAC/electrical)
+        hvac_hum = 0.08 * np.sin(2 * np.pi * 60 * t)
+        metrics = proc.analyze_chunk(hvac_hum)
+        self.assertIn(metrics["interaction_level"], ["Ambient Noise", "Silent"])
+        self.assertIn("speech_band_ratio", metrics)
+        self.assertIn("spectral_centroid", metrics)
+
 if __name__ == '__main__':
     unittest.main()

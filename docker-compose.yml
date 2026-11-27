@@ -1,0 +1,38 @@
+services:
+  web:
+    build: .
+    container_name: aegis-multimodal-web
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=${SECRET_KEY:-aegis-secure-production-random-token-change-in-env}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash}
+      - SUSTAINED_PRESENCE_SECONDS=${SUSTAINED_PRESENCE_SECONDS:-3.0}
+    volumes:
+      - app_data:/app/instance
+      - app_uploads:/app/uploads
+      - app_reports:/app/generated_reports
+
+  dashboard:
+    build: .
+    container_name: aegis-multimodal-dashboard
+    restart: unless-stopped
+    command: ["streamlit", "run", "streamlit_app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    ports:
+      - "8501:8501"
+    environment:
+      - FLASK_ENV=production
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    volumes:
+      - app_data:/app/instance
+      - app_uploads:/app/uploads
+    depends_on:
+      - web
+
+volumes:
+  app_data:
+  app_uploads:
+  app_reports:

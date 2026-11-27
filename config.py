@@ -1,12 +1,26 @@
 import os
+import secrets
+import logging
 from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+_env_secret = os.getenv("SECRET_KEY")
+_flask_env = os.getenv("FLASK_ENV", "development").lower()
+
+# Enforce secure secret key management across environments
+if not _env_secret or _env_secret in ("multimodal-attendance-secret-key-2026-secure", "change_me_to_a_secure_random_key_in_production"):
+    if _flask_env == "production":
+        raise RuntimeError("FATAL: Insecure or default SECRET_KEY detected in production environment! Set a cryptographically strong SECRET_KEY.")
+    else:
+        _active_secret = _env_secret or secrets.token_hex(32)
+else:
+    _active_secret = _env_secret
+
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "multimodal-attendance-secret-key-2026-secure")
+    SECRET_KEY = _active_secret
     
     # Database configuration
     INSTANCE_DIR = BASE_DIR / "instance"
