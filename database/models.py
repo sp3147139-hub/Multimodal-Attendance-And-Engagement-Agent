@@ -300,3 +300,32 @@ class TeachingSuggestion(Base):
             "pacing_advice": self.pacing_advice,
             "created_at": self.created_at.strftime("%Y-%m-%d %H:%M:%S") if self.created_at else None
         }
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    event_type = Column(String(60), nullable=False, index=True)  # e.g. login_success, login_failed, attendance_override, admin_action
+    actor_id = Column(Integer, nullable=True)
+    actor_username = Column(String(120), default="system")
+    actor_role = Column(String(30), default="system")
+    target_type = Column(String(50), nullable=True)
+    target_id = Column(Integer, nullable=True)
+    details = Column(Text, default="")
+    ip_address = Column(String(64), nullable=True)
+    created_at = Column(DateTime, default=utc_now, index=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "event_type": self.event_type,
+            "actor_id": self.actor_id,
+            "actor_username": self.actor_username,
+            "actor_role": self.actor_role,
+            "target_type": self.target_type,
+            "target_id": self.target_id,
+            "details": self.details,
+            "ip_address": self.ip_address or "-",
+            "created_at": self.created_at.strftime("%Y-%m-%d %H:%M:%S") if self.created_at else None
+        }

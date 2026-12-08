@@ -48,6 +48,9 @@
         <a href="{{ url_for('admin.manage_classrooms') }}" class="nav-link-custom {% if request.endpoint == 'admin.manage_classrooms' %}active{% endif %}">
           <i class="fa-solid fa-school"></i> Smart Classrooms
         </a>
+        <a href="{{ url_for('admin.audit_logs') }}" class="nav-link-custom {% if request.endpoint == 'admin.audit_logs' %}active{% endif %}">
+          <i class="fa-solid fa-shield-halved"></i> Audit Logs
+        </a>
       {% endif %}
 
       {% if session.get('user_role') in ['admin', 'teacher'] %}
@@ -71,6 +74,9 @@
         </a>
         <a href="{{ url_for('ai.suggestions_view', session_id=1) }}" class="nav-link-custom {% if request.endpoint == 'ai.suggestions_view' %}active{% endif %}">
           <i class="fa-solid fa-wand-magic-sparkles"></i> AI Teaching Advice
+        </a>
+        <a href="{{ url_for('analytics.model_evaluation') }}" class="nav-link-custom {% if request.endpoint == 'analytics.model_evaluation' %}active{% endif %}">
+          <i class="fa-solid fa-bullseye"></i> Model Evaluation
         </a>
       {% elif session.get('user_role') == 'student' %}
         <div class="menu-label">Student Area</div>

@@ -1,8 +1,9 @@
 from flask import Blueprint, render_template, jsonify, flash, redirect, url_for
-from routes.auth import login_required
+from routes.auth import login_required, teacher_required
 from database.db import SessionLocal
 from database.models import ClassroomSession, EngagementLog, AudioLog, AttendanceRecord
 from services.session_service import SessionService
+from ai_engine.model_evaluation import run_full_model_evaluation
 
 analytics_bp = Blueprint("analytics", __name__, url_prefix="/analytics")
 session_service = SessionService()
@@ -91,3 +92,15 @@ def api_timeseries(session_id):
         })
     finally:
         db.close()
+
+@analytics_bp.route("/evaluation")
+@teacher_required
+def model_evaluation():
+    report = run_full_model_evaluation()
+    return render_template("analytics/evaluation.html", report=report)
+
+@analytics_bp.route("/api/evaluation")
+@teacher_required
+def api_model_evaluation():
+    report = run_full_model_evaluation()
+    return jsonify(report)

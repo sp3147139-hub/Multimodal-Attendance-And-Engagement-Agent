@@ -16,6 +16,7 @@ from PIL import Image
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
 from database.db import SessionLocal, init_db
+from database.seed import seed_database
 from database.models import (
     ClassroomSession,
     AttendanceRecord,
@@ -24,11 +25,14 @@ from database.models import (
     EngagementLog,
     AudioLog,
     TeachingSuggestion,
-    User
+    User,
+    AuditLog
 )
+from services.audit_service import AuditService
 from ai_engine.face_detection import FaceDetector
 from ai_engine.head_pose import HeadPoseEstimator
 from ai_engine.teaching_suggestions import TeachingSuggestionEngine
+from ai_engine.model_evaluation import run_full_model_evaluation
 
 # ---------------------------------------------------------
 # Page Configuration & Styling
@@ -119,6 +123,7 @@ st.markdown("""
 # ---------------------------------------------------------
 def get_db_session():
     init_db()
+    seed_database()
     return SessionLocal()
 
 # ---------------------------------------------------------
@@ -137,6 +142,8 @@ page = st.sidebar.radio(
         "🧠 Multimodal Engagement & Fusion",
         "🎙️ Acoustic Analysis & Dynamics",
         "🤖 AI Pedagogical Insights",
+        "📈 Model Evaluation",
+        "🛡️ Security Audit Logs",
         "📷 Vision & Attention Tester"
     ]
 )
@@ -518,3 +525,57 @@ elif page == "📷 Vision & Attention Tester":
                 st.write("No face orientations detected.")
     else:
         st.info("Upload an image above to run edge computer vision inference.")
+
+# ---------------------------------------------------------
+# 7. Model Evaluation Dashboard Page
+# ---------------------------------------------------------
+elif page == "📈 Model Evaluation":
+    st.title("📈 AI Model Evaluation Dashboard")
+    st.write("Accuracy, Precision, Recall, F1-Score, and Confusion Matrices for Vision and Audio pipelines.")
+
+    if st.button("🔄 Re-run Live Benchmark"):
+        st.cache_data.clear()
+
+    report = run_full_model_evaluation()
+    vis = report["vision"]
+    aud = report["audio"]
+
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Vision Accuracy", f"{vis['accuracy']}%", f"{vis['inference_ms']} ms")
+    col2.metric("Vision Macro F1", f"{vis['f1_score']}%", f"P: {vis['precision']}% | R: {vis['recall']}%")
+    col3.metric("Audio Accuracy", f"{aud['accuracy']}%", f"{aud['inference_ms']} ms")
+    col4.metric("Audio Macro F1", f"{aud['f1_score']}%", f"P: {aud['precision']}% | R: {aud['recall']}%")
+
+    st.markdown("---")
+    c_left, c_right = st.columns(2)
+
+    with c_left:
+        st.subheader("Vision Model Confusion Matrix")
+        st.caption(vis["model_name"])
+        cm_vis = pd.DataFrame(vis["confusion_matrix"], index=vis["labels"], columns=vis["labels"])
+        st.dataframe(cm_vis, use_container_width=True)
+        st.subheader("Vision Per-Class Metrics (%)")
+        st.dataframe(pd.DataFrame(vis["per_class"]), use_container_width=True, hide_index=True)
+
+    with c_right:
+        st.subheader("Audio Model Confusion Matrix")
+        st.caption(aud["model_name"])
+        cm_aud = pd.DataFrame(aud["confusion_matrix"], index=aud["labels"], columns=aud["labels"])
+        st.dataframe(cm_aud, use_container_width=True)
+        st.subheader("Audio Per-Class Metrics (%)")
+        st.dataframe(pd.DataFrame(aud["per_class"]), use_container_width=True, hide_index=True)
+
+# ---------------------------------------------------------
+# 8. Security Audit Logs Page
+# ---------------------------------------------------------
+elif page == "🛡️ Security Audit Logs":
+    st.title("🛡️ Database Security & Audit Logs")
+    st.write("Tracks login events, attendance overrides, 3-warning auto-removals, and admin actions.")
+
+    get_db_session()
+    logs = AuditService.get_logs(limit=200)
+    if logs:
+        df_logs = pd.DataFrame(logs)[["created_at", "event_type", "actor_username", "actor_role", "target_type", "target_id", "details", "ip_address"]]
+        st.dataframe(df_logs, use_container_width=True, hide_index=True)
+    else:
+        st.info("No audit log events recorded yet.")

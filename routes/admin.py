@@ -1,7 +1,8 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session
 from routes.auth import admin_required
 from database.db import SessionLocal
 from database.models import User, Student, Classroom, ClassroomSession, AttendanceRecord
+from services.audit_service import AuditService
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -68,6 +69,16 @@ def manage_teachers():
                 new_teacher.set_password(password if password else "Teacher@123")
                 db.add(new_teacher)
                 db.commit()
+                AuditService.log_event(
+                    event_type="admin_create_teacher",
+                    actor_id=session.get("user_id"),
+                    actor_username=session.get("username", "admin"),
+                    actor_role=session.get("user_role", "admin"),
+                    target_type="user",
+                    target_id=new_teacher.id,
+                    details=f"Registered teacher {full_name} ({username})",
+                    ip_address=request.remote_addr,
+                )
                 flash(f"Teacher {full_name} registered successfully.", "success")
             return redirect(url_for("admin.manage_teachers"))
 
@@ -94,6 +105,16 @@ def manage_classrooms():
                 cr = Classroom(name=name, code=code, capacity=capacity, description=description)
                 db.add(cr)
                 db.commit()
+                AuditService.log_event(
+                    event_type="admin_create_classroom",
+                    actor_id=session.get("user_id"),
+                    actor_username=session.get("username", "admin"),
+                    actor_role=session.get("user_role", "admin"),
+                    target_type="classroom",
+                    target_id=cr.id,
+                    details=f"Added classroom '{name}' ({code})",
+                    ip_address=request.remote_addr,
+                )
                 flash(f"Classroom '{name}' added successfully.", "success")
             return redirect(url_for("admin.manage_classrooms"))
 
@@ -101,3 +122,24 @@ def manage_classrooms():
         return render_template("admin/classrooms.html", classrooms=[c.to_dict() for c in classrooms])
     finally:
         db.close()
+
+@admin_bp.route("/audit-logs")
+@admin_required
+def audit_logs():
+    event_filter = request.args.get("event_type", "").strip() or None
+    role_filter = request.args.get("actor_role", "").strip() or None
+    logs = AuditService.get_logs(event_type=event_filter, actor_role=role_filter, limit=200)
+    return render_template(
+        "admin/audit_logs.html",
+        logs=logs,
+        selected_event=event_filter or "",
+        selected_role=role_filter or "",
+    )
+
+@admin_bp.route("/api/audit-logs")
+@admin_required
+def api_audit_logs():
+    event_filter = request.args.get("event_type", "").strip() or None
+    role_filter = request.args.get("actor_role", "").strip() or None
+    logs = AuditService.get_logs(event_type=event_filter, actor_role=role_filter, limit=200)
+    return jsonify({"logs": logs, "count": len(logs)})

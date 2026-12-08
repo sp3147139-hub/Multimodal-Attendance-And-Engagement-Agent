@@ -1,8 +1,10 @@
 import os
-from flask import Flask, redirect, url_for, session, render_template
+import time
+from flask import Flask, redirect, url_for, session, render_template, request, jsonify, flash
 from config import Config
 from database.db import init_db, SessionLocal
 from database.models import User
+from services.audit_service import AuditService
 
 # Import Blueprints
 from routes.auth import auth_bp
@@ -33,6 +35,34 @@ def create_app(config_class=Config):
     app.register_blueprint(analytics_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(ai_bp)
+
+    @app.before_request
+    def enforce_session_expiry():
+        if "user_id" in session:
+            now = time.time()
+            last_activity = session.get("last_activity")
+            lifetime = app.config.get("PERMANENT_SESSION_LIFETIME")
+            max_idle = lifetime.total_seconds() if lifetime else 1800
+
+            if last_activity is not None and (now - float(last_activity)) > max_idle:
+                actor_id = session.get("user_id")
+                actor_username = session.get("username", "unknown")
+                actor_role = session.get("user_role", "unknown")
+                session.clear()
+                AuditService.log_event(
+                    event_type="session_expired",
+                    actor_id=actor_id,
+                    actor_username=actor_username,
+                    actor_role=actor_role,
+                    details="Session expired due to inactivity",
+                    ip_address=request.remote_addr,
+                )
+                if "/api/" in request.path:
+                    return jsonify({"success": False, "message": "Session expired. Please log in again."}), 401
+                flash("Your session has expired due to inactivity. Please log in again.", "warning")
+                return redirect(url_for("auth.login"))
+
+            session["last_activity"] = now
 
     @app.context_processor
     def inject_user():

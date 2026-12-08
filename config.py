@@ -1,6 +1,7 @@
 import os
 import secrets
 import logging
+from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -56,3 +57,9 @@ class Config:
     # Privacy Settings
     PRIVACY_CONSENT_REQUIRED = True
     ANONYMIZE_METRICS_FOR_AI = True
+
+    # Session Security Settings
+    SESSION_LIFETIME_MINUTES = int(os.getenv("SESSION_LIFETIME_MINUTES", 30))
+    PERMANENT_SESSION_LIFETIME = timedelta(minutes=SESSION_LIFETIME_MINUTES)
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"

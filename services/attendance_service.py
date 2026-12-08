@@ -3,6 +3,7 @@ from database.db import SessionLocal
 from database.models import AttendanceRecord, Student, ClassroomSession
 from ai_engine.face_detection import FaceDetector
 from ai_engine.face_tracking import ParticipantTracker
+from services.audit_service import AuditService
 
 class AttendanceService:
     def __init__(self):
@@ -62,11 +63,28 @@ class AttendanceService:
                 session.total_present = present_count
 
             db.commit()
+            AuditService.log_event(
+                event_type="attendance_auto_remove",
+                actor_username="ai_monitor",
+                actor_role="system",
+                target_type="attendance_record",
+                target_id=record.id,
+                details=f"Session {session_id}, Student {student_id} auto-removed and marked Absent after 3 warnings",
+            )
             return True
         finally:
             db.close()
 
-    def update_attendance_status(self, record_id, new_status, notes=None):
+    def update_attendance_status(
+        self,
+        record_id,
+        new_status,
+        notes=None,
+        actor_id=None,
+        actor_username="teacher",
+        actor_role="teacher",
+        ip_address=None,
+    ):
         """Allows teachers to manually correct attendance status."""
         db = SessionLocal()
         try:
@@ -78,6 +96,7 @@ class AttendanceService:
             if new_status not in valid_statuses:
                 return False, f"Invalid status. Must be one of {valid_statuses}"
 
+            old_status = record.status
             record.status = new_status
             record.is_manual_override = True
             if notes is not None:
@@ -93,6 +112,16 @@ class AttendanceService:
                 session.total_present = present_count
 
             db.commit()
+            AuditService.log_event(
+                event_type="attendance_override",
+                actor_id=actor_id,
+                actor_username=actor_username,
+                actor_role=actor_role,
+                target_type="attendance_record",
+                target_id=record.id,
+                details=f"Session {record.session_id}, Student {record.student_id}: {old_status} -> {new_status} (Notes: {notes or ''})",
+                ip_address=ip_address,
+            )
             return True, "Attendance updated successfully"
         finally:
             db.close()

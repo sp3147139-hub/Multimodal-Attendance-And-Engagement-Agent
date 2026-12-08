@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session
 from routes.auth import login_required, student_required, teacher_required
 from services.student_service import StudentService
-from utils.file_utils import save_uploaded_file, allowed_file
+from services.audit_service import AuditService
+from utils.file_utils import save_uploaded_file, allowed_file, validate_uploaded_file
 from database.db import SessionLocal
 from database.models import Student, AttendanceRecord, ClassroomSession
 from config import Config
@@ -80,7 +81,7 @@ def index():
     )
 
 @students_bp.route("/add", methods=["POST"])
-@login_required
+@teacher_required
 def add_student():
     student_id = request.form.get("student_id", "").strip()
     full_name = request.form.get("full_name", "").strip()
@@ -92,7 +93,11 @@ def add_student():
     photo_path = None
     if "photo" in request.files:
         photo_file = request.files["photo"]
-        if photo_file and allowed_file(photo_file.filename, Config.ALLOWED_IMAGE_EXTENSIONS):
+        if photo_file and photo_file.filename:
+            is_valid, err_msg = validate_uploaded_file(photo_file, Config.ALLOWED_IMAGE_EXTENSIONS)
+            if not is_valid:
+                flash(err_msg, "danger")
+                return redirect(url_for("students.index")), 400
             photo_path = save_uploaded_file(photo_file, Config.STUDENTS_FOLDER, prefix=student_id)
 
     data = {
@@ -107,6 +112,16 @@ def add_student():
 
     res, msg = student_service.create_student(data)
     if res:
+        AuditService.log_event(
+            event_type="student_create",
+            actor_id=session.get("user_id"),
+            actor_username=session.get("username", "staff"),
+            actor_role=session.get("user_role", "teacher"),
+            target_type="student",
+            target_id=res.get("id") if isinstance(res, dict) else None,
+            details=f"Added student {full_name} ({student_id})",
+            ip_address=request.remote_addr,
+        )
         flash(msg, "success")
     else:
         flash(msg, "danger")
@@ -114,17 +129,27 @@ def add_student():
     return redirect(url_for("students.index"))
 
 @students_bp.route("/<int:student_id>/delete", methods=["POST"])
-@login_required
+@teacher_required
 def delete_student(student_id):
     success, msg = student_service.delete_student(student_id)
     if success:
+        AuditService.log_event(
+            event_type="student_delete",
+            actor_id=session.get("user_id"),
+            actor_username=session.get("username", "staff"),
+            actor_role=session.get("user_role", "teacher"),
+            target_type="student",
+            target_id=student_id,
+            details=f"Deleted/deactivated student record #{student_id}",
+            ip_address=request.remote_addr,
+        )
         flash(msg, "success")
     else:
         flash(msg, "danger")
     return redirect(url_for("students.index"))
 
 @students_bp.route("/<int:student_id>/edit", methods=["POST"])
-@login_required
+@teacher_required
 def edit_student(student_id):
     full_name = request.form.get("full_name", "").strip()
     email = request.form.get("email", "").strip()
@@ -142,10 +167,25 @@ def edit_student(student_id):
 
     if "photo" in request.files:
         photo_file = request.files["photo"]
-        if photo_file and allowed_file(photo_file.filename, Config.ALLOWED_IMAGE_EXTENSIONS):
+        if photo_file and photo_file.filename:
+            is_valid, err_msg = validate_uploaded_file(photo_file, Config.ALLOWED_IMAGE_EXTENSIONS)
+            if not is_valid:
+                flash(err_msg, "danger")
+                return redirect(url_for("students.index")), 400
             data["photo_path"] = save_uploaded_file(photo_file, Config.STUDENTS_FOLDER, prefix=f"edit_{student_id}")
 
     res, msg = student_service.update_student(student_id, data)
+    if res:
+        AuditService.log_event(
+            event_type="student_edit",
+            actor_id=session.get("user_id"),
+            actor_username=session.get("username", "staff"),
+            actor_role=session.get("user_role", "teacher"),
+            target_type="student",
+            target_id=student_id,
+            details=f"Updated student #{student_id} ({full_name})",
+            ip_address=request.remote_addr,
+        )
     if res:
         flash(msg, "success")
     else:

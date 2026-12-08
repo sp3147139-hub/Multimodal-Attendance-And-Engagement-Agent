@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Database Audit Logs | Aegis Multimodal{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <h2 class="fw-bold text-white mb-1">
+      <i class="fa-solid fa-shield-halved text-info me-2"></i> Security & Database Audit Logs
+    </h2>
+    <p class="text-dim mb-0">Immutable trail of authentication events, attendance overrides, auto-removals, and administrative actions.</p>
+  </div>
+  <span class="badge bg-dark border border-info text-info px-3 py-2">
+    <i class="fa-solid fa-database me-1"></i> {{ logs|length }} Recorded Events
+  </span>
+</div>
+
+<!-- Filter Bar -->
+<div class="dash-card mb-4">
+  <form method="GET" action="{{ url_for('admin.audit_logs') }}" class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label text-dim small fw-semibold">Event Type</label>
+      <select name="event_type" class="form-select bg-dark text-white border-secondary">
+        <option value="">All Events</option>
+        <option value="login_success" {% if selected_event == 'login_success' %}selected{% endif %}>Login Success</option>
+        <option value="login_failed" {% if selected_event == 'login_failed' %}selected{% endif %}>Login Failed</option>
+        <option value="logout" {% if selected_event == 'logout' %}selected{% endif %}>Logout</option>
+        <option value="session_expired" {% if selected_event == 'session_expired' %}selected{% endif %}>Session Expired</option>
+        <option value="attendance_override" {% if selected_event == 'attendance_override' %}selected{% endif %}>Attendance Override</option>
+        <option value="attendance_auto_remove" {% if selected_event == 'attendance_auto_remove' %}selected{% endif %}>Auto-Removal (3 Warnings)</option>
+        <option value="admin_create_teacher" {% if selected_event == 'admin_create_teacher' %}selected{% endif %}>Admin: Create Teacher</option>
+        <option value="admin_create_classroom" {% if selected_event == 'admin_create_classroom' %}selected{% endif %}>Admin: Create Classroom</option>
+        <option value="student_create" {% if selected_event == 'student_create' %}selected{% endif %}>Student Created</option>
+        <option value="student_edit" {% if selected_event == 'student_edit' %}selected{% endif %}>Student Edited</option>
+        <option value="student_delete" {% if selected_event == 'student_delete' %}selected{% endif %}>Student Deleted</option>
+        <option value="student_register" {% if selected_event == 'student_register' %}selected{% endif %}>Student Self-Registration</option>
+        <option value="session_create" {% if selected_event == 'session_create' %}selected{% endif %}>Session Created</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label text-dim small fw-semibold">Actor Role</label>
+      <select name="actor_role" class="form-select bg-dark text-white border-secondary">
+        <option value="">All Roles</option>
+        <option value="admin" {% if selected_role == 'admin' %}selected{% endif %}>Admin</option>
+        <option value="teacher" {% if selected_role == 'teacher' %}selected{% endif %}>Teacher</option>
+        <option value="student" {% if selected_role == 'student' %}selected{% endif %}>Student</option>
+        <option value="system" {% if selected_role == 'system' %}selected{% endif %}>System</option>
+        <option value="anonymous" {% if selected_role == 'anonymous' %}selected{% endif %}>Anonymous</option>
+      </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-cyan flex-grow-1">
+        <i class="fa-solid fa-filter me-1"></i> Filter Logs
+      </button>
+      <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<!-- Audit Log Table -->
+<div class="dash-card">
+  <div class="table-responsive">
+    <table class="table-custom align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Event Type</th>
+          <th>Actor</th>
+          <th>Role</th>
+          <th>Target</th>
+          <th>Details</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if logs %}
+          {% for log in logs %}
+            <tr>
+              <td class="font-monospace small text-dim">{{ log.created_at }}</td>
+              <td>
+                {% if 'failed' in log.event_type or 'remove' in log.event_type or 'delete' in log.event_type or 'expired' in log.event_type %}
+                  <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-50">{{ log.event_type }}</span>
+                {% elif 'override' in log.event_type or 'admin' in log.event_type %}
+                  <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50">{{ log.event_type }}</span>
+                {% else %}
+                  <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-50">{{ log.event_type }}</span>
+                {% endif %}
+              </td>
+              <td class="fw-semibold text-white">{{ log.actor_username }}</td>
+              <td><span class="badge bg-secondary text-uppercase" style="font-size: 0.7rem;">{{ log.actor_role }}</span></td>
+              <td class="font-monospace small text-dim">
+                {% if log.target_type %}{{ log.target_type }}#{{ log.target_id or '-' }}{% else %}-{% endif %}
+              </td>
+              <td class="small text-light" style="max-width: 360px;">{{ log.details }}</td>
+              <td class="font-monospace small text-dim">{{ log.ip_address }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center py-4 text-dim">
+              <i class="fa-solid fa-clipboard-list fs-4 d-block mb-2"></i>
+              No audit log entries match the selected filters.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

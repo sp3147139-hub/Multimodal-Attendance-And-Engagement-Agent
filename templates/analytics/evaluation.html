@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}Model Evaluation Dashboard | Aegis Multimodal{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <h2 class="fw-bold text-white mb-1">
+      <i class="fa-solid fa-bullseye text-info me-2"></i> AI Model Evaluation Dashboard
+    </h2>
+    <p class="text-dim mb-0">Live benchmark metrics (Accuracy, Precision, Recall, F1-Score &amp; Confusion Matrices) for Vision and Audio pipelines.</p>
+  </div>
+  <a href="{{ url_for('analytics.model_evaluation') }}" class="btn btn-cyan">
+    <i class="fa-solid fa-rotate me-1"></i> Re-run Benchmark
+  </a>
+</div>
+
+<!-- Top Summary KPIs -->
+<div class="row g-4 mb-4">
+  <div class="col-md-3 col-sm-6">
+    <div class="dash-card h-100">
+      <div class="text-dim small text-uppercase fw-bold mb-2">Vision Accuracy</div>
+      <div class="h2 fw-bold text-info mb-1">{{ report.vision.accuracy }}%</div>
+      <div class="text-dim small">{{ report.vision.sample_count }} samples • {{ report.vision.inference_ms }} ms</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="dash-card h-100">
+      <div class="text-dim small text-uppercase fw-bold mb-2">Vision Macro F1</div>
+      <div class="h2 fw-bold text-success mb-1">{{ report.vision.f1_score }}%</div>
+      <div class="text-dim small">P: {{ report.vision.precision }}% • R: {{ report.vision.recall }}%</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="dash-card h-100">
+      <div class="text-dim small text-uppercase fw-bold mb-2">Audio Accuracy</div>
+      <div class="h2 fw-bold text-info mb-1">{{ report.audio.accuracy }}%</div>
+      <div class="text-dim small">{{ report.audio.sample_count }} samples • {{ report.audio.inference_ms }} ms</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="dash-card h-100">
+      <div class="text-dim small text-uppercase fw-bold mb-2">Audio Macro F1</div>
+      <div class="h2 fw-bold text-success mb-1">{{ report.audio.f1_score }}%</div>
+      <div class="text-dim small">P: {{ report.audio.precision }}% • R: {{ report.audio.recall }}%</div>
+    </div>
+  </div>
+</div>
+
+<!-- Comparison Bar Chart -->
+<div class="dash-card mb-4">
+  <h5 class="fw-bold text-white mb-3">Vision vs. Audio Performance Metrics (%)</h5>
+  <div style="height: 260px;">
+    <canvas id="evalMetricsChart"></canvas>
+  </div>
+</div>
+
+<!-- Vision Model Section -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold text-white mb-0">Vision Model Confusion Matrix</h5>
+          <small class="text-dim">{{ report.vision.model_name }}</small>
+        </div>
+        <span class="badge bg-info bg-opacity-25 text-info">3 Classes</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table-custom text-center align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="text-start">Actual \ Predicted</th>
+              {% for lbl in report.vision.labels %}
+                <th>{{ lbl }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row_idx in range(report.vision.labels|length) %}
+              <tr>
+                <td class="text-start fw-semibold text-white">{{ report.vision.labels[row_idx] }}</td>
+                {% for col_idx in range(report.vision.labels|length) %}
+                  {% set val = report.vision.confusion_matrix[row_idx][col_idx] %}
+                  <td>
+                    {% if row_idx == col_idx %}
+                      <span class="badge bg-success bg-opacity-75 text-white px-3 py-2">{{ val }}</span>
+                    {% elif val > 0 %}
+                      <span class="badge bg-danger bg-opacity-75 text-white px-3 py-2">{{ val }}</span>
+                    {% else %}
+                      <span class="text-dim">{{ val }}</span>
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="dash-card h-100">
+      <h5 class="fw-bold text-white mb-3">Vision Per-Class Precision, Recall &amp; F1</h5>
+      <div class="table-responsive">
+        <table class="table-custom align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Class</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>F1-Score</th>
+              <th>Support</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in report.vision.per_class %}
+              <tr>
+                <td class="fw-semibold text-white">{{ c.label }}</td>
+                <td class="font-monospace text-info">{{ c.precision }}%</td>
+                <td class="font-monospace text-info">{{ c.recall }}%</td>
+                <td class="font-monospace fw-bold text-success">{{ c.f1_score }}%</td>
+                <td class="text-dim">{{ c.support }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Audio Model Section -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="dash-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold text-white mb-0">Audio Model Confusion Matrix</h5>
+          <small class="text-dim">{{ report.audio.model_name }}</small>
+        </div>
+        <span class="badge bg-info bg-opacity-25 text-info">4 Classes</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table-custom text-center align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="text-start">Actual \ Predicted</th>
+              {% for lbl in report.audio.labels %}
+                <th style="font-size: 0.7rem;">{{ lbl }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row_idx in range(report.audio.labels|length) %}
+              <tr>
+                <td class="text-start fw-semibold text-white small">{{ report.audio.labels[row_idx] }}</td>
+                {% for col_idx in range(report.audio.labels|length) %}
+                  {% set val = report.audio.confusion_matrix[row_idx][col_idx] %}
+                  <td>
+                    {% if row_idx == col_idx %}
+                      <span class="badge bg-success bg-opacity-75 text-white px-3 py-2">{{ val }}</span>
+                    {% elif val > 0 %}
+                      <span class="badge bg-danger bg-opacity-75 text-white px-3 py-2">{{ val }}</span>
+                    {% else %}
+                      <span class="text-dim">{{ val }}</span>
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="dash-card h-100">
+      <h5 class="fw-bold text-white mb-3">Audio Per-Class Precision, Recall &amp; F1</h5>
+      <div class="table-responsive">
+        <table class="table-custom align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Class</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>F1-Score</th>
+              <th>Support</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in report.audio.per_class %}
+              <tr>
+                <td class="fw-semibold text-white">{{ c.label }}</td>
+                <td class="font-monospace text-info">{{ c.precision }}%</td>
+                <td class="font-monospace text-info">{{ c.recall }}%</td>
+                <td class="font-monospace fw-bold text-success">{{ c.f1_score }}%</td>
+                <td class="text-dim">{{ c.support }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const ctx = document.getElementById("evalMetricsChart").getContext("2d");
+    new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: ["Accuracy", "Precision", "Recall", "F1-Score"],
+        datasets: [
+          {
+            label: "Vision Model (%)",
+            data: [
+              {{ report.vision.accuracy }},
+              {{ report.vision.precision }},
+              {{ report.vision.recall }},
+              {{ report.vision.f1_score }}
+            ],
+            backgroundColor: "rgba(56, 189, 248, 0.75)",
+            borderColor: "#38bdf8",
+            borderWidth: 1,
+            borderRadius: 6
+          },
+          {
+            label: "Audio Model (%)",
+            data: [
+              {{ report.audio.accuracy }},
+              {{ report.audio.precision }},
+              {{ report.audio.recall }},
+              {{ report.audio.f1_score }}
+            ],
+            backgroundColor: "rgba(16, 185, 129, 0.75)",
+            borderColor: "#10b981",
+            borderWidth: 1,
+            borderRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 105,
+            grid: { color: "rgba(255,255,255,0.06)" },
+            ticks: { color: "#94a3b8" }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: "#e2e8f0" }
+          }
+        },
+        plugins: {
+          legend: { labels: { color: "#e2e8f0" } }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

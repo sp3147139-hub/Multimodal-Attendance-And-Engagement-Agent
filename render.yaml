@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: aegis-multimodal-web
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SUSTAINED_PRESENCE_SECONDS
+        value: "3.0"
+      - key: FACE_CONFIDENCE_THRESHOLD
+        value: "0.60"
+
+  - type: web
+    name: aegis-multimodal-streamlit
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run streamlit_app.py --server.port $PORT --server.address 0.0.0.0
+    envVars:
+      - key: FLASK_ENV
+        value: production

@@ -1,8 +1,10 @@
+import time
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, g
 from database.db import SessionLocal
 from database.models import User, Student, Classroom
-from utils.file_utils import save_uploaded_file, allowed_file
+from services.audit_service import AuditService
+from utils.file_utils import save_uploaded_file, allowed_file, validate_uploaded_file
 from config import Config
 
 auth_bp = Blueprint("auth", __name__)
@@ -113,7 +115,11 @@ def register():
             photo_path = None
             if "photo" in request.files:
                 photo_file = request.files["photo"]
-                if photo_file and allowed_file(photo_file.filename, Config.ALLOWED_IMAGE_EXTENSIONS):
+                if photo_file and photo_file.filename:
+                    is_valid, err_msg = validate_uploaded_file(photo_file, Config.ALLOWED_IMAGE_EXTENSIONS)
+                    if not is_valid:
+                        flash(err_msg, "danger")
+                        return render_template("register.html", classrooms=classrooms), 400
                     photo_path = save_uploaded_file(photo_file, Config.STUDENTS_FOLDER, prefix=student_id)
 
             new_student = Student(
@@ -129,6 +135,17 @@ def register():
             new_student.set_password(password)
             db.add(new_student)
             db.commit()
+
+            AuditService.log_event(
+                event_type="student_register",
+                actor_id=new_student.id,
+                actor_username=student_id,
+                actor_role="student",
+                target_type="student",
+                target_id=new_student.id,
+                details=f"New student registered: {full_name} ({student_id})",
+                ip_address=request.remote_addr,
+            )
 
             flash("Registration successful! You can now log in with your Student ID or Email.", "success")
             return redirect(url_for("auth.login", registered_id=student_id))
@@ -162,10 +179,21 @@ def login():
                     flash("This account has been deactivated. Please contact an administrator.", "danger")
                     return render_template("login.html")
 
+                session.permanent = True
                 session["user_id"] = user.id
                 session["username"] = user.username
                 session["user_role"] = user.role
                 session["user_name"] = user.full_name
+                session["last_activity"] = time.time()
+
+                AuditService.log_event(
+                    event_type="login_success",
+                    actor_id=user.id,
+                    actor_username=user.username,
+                    actor_role=user.role,
+                    details=f"User {user.username} logged in",
+                    ip_address=request.remote_addr,
+                )
                 flash(f"Welcome back, {user.full_name}!", "success")
 
                 next_page = request.args.get("next")
@@ -198,13 +226,31 @@ def login():
                         flash("Your student account is inactive. Please contact administration.", "danger")
                         return render_template("login.html")
 
+                    session.permanent = True
                     session["user_id"] = student.id
                     session["username"] = student.student_id
                     session["user_role"] = "student"
                     session["user_name"] = student.full_name
+                    session["last_activity"] = time.time()
+
+                    AuditService.log_event(
+                        event_type="login_success",
+                        actor_id=student.id,
+                        actor_username=student.student_id,
+                        actor_role="student",
+                        details=f"Student {student.student_id} logged in to Student Portal",
+                        ip_address=request.remote_addr,
+                    )
                     flash(f"Welcome, {student.full_name}! Successfully signed in to Student Portal.", "success")
                     return redirect(url_for("students.student_portal"))
 
+            AuditService.log_event(
+                event_type="login_failed",
+                actor_username=username_or_email or "unknown",
+                actor_role="anonymous",
+                details=f"Failed login attempt for identifier '{username_or_email}'",
+                ip_address=request.remote_addr,
+            )
             flash("Invalid credentials. Please verify your username/email and password.", "danger")
         finally:
             db.close()
@@ -213,6 +259,15 @@ def login():
 
 @auth_bp.route("/logout")
 def logout():
+    if "user_id" in session:
+        AuditService.log_event(
+            event_type="logout",
+            actor_id=session.get("user_id"),
+            actor_username=session.get("username", "unknown"),
+            actor_role=session.get("user_role", "unknown"),
+            details="User logged out",
+            ip_address=request.remote_addr,
+        )
     session.clear()
     flash("You have been logged out safely.", "info")
     return redirect(url_for("auth.login"))

@@ -273,6 +273,12 @@ docker-compose up --build
 - **Streamlit Analytics Dashboard**: `http://localhost:8501`
 - **Persistent Data**: SQLite database and uploads are preserved in named Docker volumes (`app_data`, `app_uploads`, `app_reports`).
 
+### Step 7: One-Click Cloud Demo Deployment
+The repository is pre-configured for instant cloud deployment so recruiters can test the live app:
+- **Render (Flask + Streamlit)**: Connect this GitHub repository in Render as a **Blueprint** — [`render.yaml`](render.yaml) automatically provisions both `aegis-multimodal-web` (via [`wsgi.py`](wsgi.py) + `gunicorn`) and `aegis-multimodal-streamlit` with auto-generated `SECRET_KEY` and seeded demo accounts.
+- **Railway / Heroku**: Uses [`Procfile`](Procfile) (`gunicorn wsgi:app`) out-of-the-box.
+- **Streamlit Community Cloud**: Point directly to `streamlit_app.py` (uses [`packages.txt`](packages.txt) for OpenCV system libraries and auto-seeds SQLite on boot).
+
 ---
 
 ## 7. Demo Accounts & Credentials
@@ -293,10 +299,14 @@ The application includes pre-configured role-based demo accounts:
 
 The repository includes a comprehensive, automated test suite covering all modules:
 
-### Run Core AI Engine & Unit Tests:
+### Run Core AI Engine, Security & Audit Tests:
 ```powershell
-python -m unittest tests/test_app.py
+python -m unittest discover tests -v
 ```
+- [`tests/test_app.py`](tests/test_app.py): Core DB, AI vision, audio, fusion, and report generation tests.
+- [`tests/test_attendance_monitoring.py`](tests/test_attendance_monitoring.py): Attention warnings, auto-removal, biometric identity verification, and spectral audio validation.
+- [`tests/test_routes.py`](tests/test_routes.py): End-to-end teacher and admin route coverage.
+- [`tests/test_security.py`](tests/test_security.py): Unauthorized access blocking, RBAC isolation (Student vs. Teacher vs. Admin), idle session expiry, file upload extension/traversal validation, database audit logs, and model evaluation API.
 **Test Coverage:**
 - `test_01_database_and_seed_users`: Verifies admin, teacher, student seed records.
 - `test_02_auth_endpoints`: Verifies password checking, session tokens, and route protection.
