@@ -43,8 +43,10 @@ jobs:
           FLASK_ENV: testing
           SECRET_KEY: test-secret-key-continuous-integration-pipeline-secure
         run: |
-          python -c "import cv2; print('OpenCV:', cv2.__file__, getattr(cv2, '__version__', 'NO_VER'), hasattr(cv2, 'CascadeClassifier')); assert hasattr(cv2, 'CascadeClassifier'), f'Broken cv2: {dir(cv2)[:20]}'" || {
-            pip list
+          python -c "import cv2; info=f'file={getattr(cv2, \"__file__\", None)} ver={getattr(cv2, \"__version__\", None)} has={hasattr(cv2, \"CascadeClassifier\")} dir={dir(cv2)[:15]}'; print(info); assert hasattr(cv2, 'CascadeClassifier'), info" > cv2_err.log 2>&1 || {
+            cat cv2_err.log
+            ERR=$(cat cv2_err.log | tr '\n' ' ')
+            echo "::error::$ERR"
             exit 1
           }
           python -m unittest discover tests -v > test_out.log 2>&1 || {
