@@ -28,14 +28,12 @@ jobs:
       - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libglib2.0-0 libsm6 libxext6 libxrender1
+          sudo apt-get install -y libgl1 libglib2.0-0
 
       - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip uninstall -y opencv-python || true
-          pip install opencv-python-headless>=4.8.0
 
       - name: Verify Python Compilation
         run: |
@@ -46,4 +44,5 @@ jobs:
           FLASK_ENV: testing
           SECRET_KEY: test-secret-key-continuous-integration-pipeline-secure
         run: |
-          python -m unittest discover tests
+          python -c "import cv2; print('OpenCV:', cv2.__version__)"
+          python -m unittest discover tests -v
