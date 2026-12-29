@@ -45,4 +45,10 @@ jobs:
           SECRET_KEY: test-secret-key-continuous-integration-pipeline-secure
         run: |
           python -c "import cv2; print('OpenCV:', cv2.__version__)"
-          python -m unittest discover tests -v
+          python -m unittest discover tests -v > test_out.log 2>&1 || {
+            cat test_out.log
+            ERR=$(tail -n 35 test_out.log | tr '\n' ' ')
+            echo "::error::$ERR"
+            exit 1
+          }
+          cat test_out.log
